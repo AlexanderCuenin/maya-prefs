@@ -36,12 +36,13 @@ ROOT = os.path.dirname(HERE)
 SRC = os.path.join(ROOT, "scripts")
 OUT = os.path.join(ROOT, "marking_menus")
 
-# The order and defaults Maya's Marking Menu Editor writes.
+# The order and defaults Maya's Marking Menu Editor writes. No -header: Maya
+# 2023 and older reject that flag and refuse to load the whole menu.
 _ORDER = ["label", "divider", "dividerLabel", "subMenu", "tearOff", "command",
-          "optionBox", "header", "enable", "visible", "data", "radialPosition",
+          "optionBox", "enable", "visible", "data", "radialPosition",
           "allowOptionBoxes", "postMenuCommandOnce", "enableCommandRepeat",
           "image", "echoCommand", "italicized", "boldFont", "sourceType", "longDivider"]
-_DEFAULTS = {"divider": 0, "subMenu": 0, "tearOff": 0, "optionBox": 0, "header": 0,
+_DEFAULTS = {"divider": 0, "subMenu": 0, "tearOff": 0, "optionBox": 0,
              "enable": 1, "visible": 1, "data": 0, "allowOptionBoxes": 1,
              "postMenuCommandOnce": 0, "enableCommandRepeat": 1, "echoCommand": 0,
              "italicized": 0, "boldFont": 0, "longDivider": 1}

@@ -6,7 +6,6 @@
         -tearOff 0
         -command "{\nstring $a[] = {\"tx\", \"ty\", \"tz\"};\nundoInfo -ock;\nfor ($o in `ls -sl -tr`)\n    for ($x in $a) catchQuiet(`setAttr ($o + \".\" + $x) 0`);\nundoInfo -cck;\n}" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -28,7 +27,6 @@
         -tearOff 0
         -command "{\nstring $a[] = {\"rx\", \"ry\", \"rz\"};\nundoInfo -ock;\nfor ($o in `ls -sl -tr`)\n    for ($x in $a) catchQuiet(`setAttr ($o + \".\" + $x) 0`);\nundoInfo -cck;\n}" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -50,7 +48,6 @@
         -tearOff 0
         -command "{\nstring $a[] = {\"sx\", \"sy\", \"sz\"};\nundoInfo -ock;\nfor ($o in `ls -sl -tr`)\n    for ($x in $a) catchQuiet(`setAttr ($o + \".\" + $x) 1`);\nundoInfo -cck;\n}" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -72,7 +69,6 @@
         -tearOff 0
         -command "{\nstring $a[] = {\"tx\", \"ty\", \"tz\", \"rx\", \"ry\", \"rz\", \"sx\", \"sy\", \"sz\"};\nfloat $v[] = {0, 0, 0, 0, 0, 0, 1, 1, 1};\nundoInfo -ock;\nfor ($o in `ls -sl -tr`)\n    for ($i = 0; $i < 9; $i++) catchQuiet(`setAttr ($o + \".\" + $a[$i]) $v[$i]`);\nundoInfo -cck;\n}" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -94,7 +90,6 @@
         -tearOff 0
         -command "{\nstring $af[] = {\"-sma\", \"-ssa\", \"-sha\", \"-soa\"};\nstring $of[] = {\"-mol\", \"-sol\", \"-hol\", \"-ool\"};\nstring $o[];\nstring $a[];\nfor ($i = 0; $i < 4; $i++) {\n    string $attrs[] = eval(\"channelBox -q \" + $af[$i] + \" mainChannelBox\");\n    string $objs[] = eval(\"channelBox -q \" + $of[$i] + \" mainChannelBox\");\n    for ($n in $objs)\n        for ($x in $attrs)\n            if (`attributeQuery -ex -n $n $x`) { $o[size($o)] = $n; $a[size($a)] = $x; }\n}\nif (!size($o))\n    for ($n in `ls -sl`)\n        for ($x in `listAttr -k -u $n`) { $o[size($o)] = $n; $a[size($a)] = $x; }\nundoInfo -ock;\nfor ($i = 0; $i < size($o); $i++) {\n    float $d[] = `attributeQuery -ld -n $o[$i] $a[$i]`;\n    if (size($d)) catchQuiet(`setAttr ($o[$i] + \".\" + $a[$i]) $d[0]`);\n}\nundoInfo -cck;\n}" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -116,7 +111,6 @@
         -tearOff 0
         -command "channelBox -e -select \"\" mainChannelBox;" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -138,7 +132,6 @@
         -tearOff 0
         -command "{\nundoInfo -ock;\nfor ($o in `ls -sl`)\n    for ($x in `listAttr -k -u $o`) {\n        float $d[] = `attributeQuery -ld -n $o $x`;\n        if (size($d)) catchQuiet(`setAttr ($o + \".\" + $x) $d[0]`);\n    }\nundoInfo -cck;\n}" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -159,7 +152,6 @@
         -tearOff 0
         -command "manipPivot -reset;" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0

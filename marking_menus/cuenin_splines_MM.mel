@@ -6,7 +6,6 @@
         -tearOff 0
         -command "{\nundoInfo -ock;\nfor ($c in `keyframe -q -sl -n`) {\n    int $i[] = sort(`keyframe -q -sl -iv $c`);\n    float $v = 0;\n    for ($x in `keyframe -q -sl -vc $c`) $v += $x;\n    $v /= size($i);\n    for ($k in $i) scaleKey -index $k -vs -1 -vp $v $c;\n}\nundoInfo -cck;\n}" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -28,7 +27,6 @@
         -tearOff 0
         -command "{\nundoInfo -ock;\nfor ($c in `keyframe -q -sl -n`) {\n    int $i[] = sort(`keyframe -q -sl -iv $c`);\n    int $a = max($i[0] - 1, 0);\n    float $vs[] = `keyframe -q -index $a -vc $c`;\n    float $v = $vs[0];\n    for ($k in $i) scaleKey -index $k -vs -1 -vp $v $c;\n}\nundoInfo -cck;\n}" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -50,7 +48,6 @@
         -tearOff 0
         -command "{\nundoInfo -ock;\nfor ($c in `keyframe -q -sl -n`) {\n    int $i[] = sort(`keyframe -q -sl -iv $c`);\n    int $a = min($i[size($i) - 1] + 1, `keyframe -q -kc $c` - 1);\n    float $vs[] = `keyframe -q -index $a -vc $c`;\n    float $v = $vs[0];\n    for ($k in $i) scaleKey -index $k -vs -1 -vp $v $c;\n}\nundoInfo -cck;\n}" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -72,7 +69,6 @@
         -tearOff 0
         -command "if (`keyframe -q -sl -kc`) keyTangent -itt auto -ott auto;" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -94,7 +90,6 @@
         -tearOff 0
         -command "if (`keyframe -q -sl -kc`) keyTangent -ott step;" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -116,7 +111,6 @@
         -tearOff 0
         -command "if (`keyframe -q -sl -kc`) keyTangent -itt flat -ott flat;" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -138,7 +132,6 @@
         -tearOff 0
         -command "bufferCurve -animation \"keysOrObjects\" -overwrite true;\ncatchQuiet(`animCurveEditor -e -showBufferCurves \"on\" graphEditor1GraphEd`);" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -160,7 +153,6 @@
         -tearOff 0
         -command "if (`keyframe -q -sl -kc`) keyTangent -itt linear -ott linear;" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -182,7 +174,6 @@
         -tearOff 0
         -command "keyTangent -g -itt auto -ott auto;\ninViewMessage -amg \"Default tangents: <hl>Auto</hl>\" -pos midCenter -fade;" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -203,7 +194,6 @@
         -tearOff 0
         -command "keyTangent -g -itt flat -ott step;\ninViewMessage -amg \"Default tangents: <hl>Step</hl>\" -pos midCenter -fade;" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -224,7 +214,6 @@
         -tearOff 0
         -command "keyTangent -g -itt flat -ott flat;\ninViewMessage -amg \"Default tangents: <hl>Flat</hl>\" -pos midCenter -fade;" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -245,7 +234,6 @@
         -subMenu 0
         -tearOff 0
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -265,7 +253,6 @@
         -tearOff 0
         -command "{\nstring $cmd = \"selectKey -clear; \";\nfor ($c in `keyframe -q -n -sl`)\n    for ($i in `keyframe -q -iv -sl $c`)\n        $cmd += \"selectKey -add -index \" + $i + \" -inTangent \" + $c + \"; \";\neval($cmd);\n}" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -286,7 +273,6 @@
         -tearOff 0
         -command "{\nstring $cmd = \"selectKey -clear; \";\nfor ($c in `keyframe -q -n -sl`)\n    for ($i in `keyframe -q -iv -sl $c`)\n        $cmd += \"selectKey -add -index \" + $i + \" -outTangent \" + $c + \"; \";\neval($cmd);\n}" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -307,7 +293,6 @@
         -subMenu 0
         -tearOff 0
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -327,7 +312,6 @@
         -tearOff 0
         -command "{\nfloat $t = `currentTime -q`;\nstring $c[] = `keyframe -q -sl -n`;\nif (!size($c) && `selectionConnection -ex graphEditor1FromOutliner`) {\n    string $ch[] = `selectionConnection -q -obj graphEditor1FromOutliner`;\n    if (size($ch)) $c = `keyframe -q -n $ch`;\n}\nif (!size($c)) $c = `keyframe -q -n`;\nstring $p[];\nif (size($c)) $p = stringArrayRemoveDuplicates(`listConnections -p 1 -s 0 -d 1 $c`);\nif (size($p)) {\n    undoInfo -ock;\n    setKeyframe -i -t $t $p;\n    selectKey -k -t $t $p;\n    undoInfo -cck;\n}\n}" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -348,7 +332,6 @@
         -tearOff 0
         -command "import maya.cmds as mc\n\nkt = mc.keyTangent\nmc.undoInfo(openChunk=True)\ntry:\n    done = {}\n    for c in set(mc.keyframe(q=True, sl=True, n=True) or []):\n        ts = sorted(set(mc.keyframe(c, q=True, sl=True, tc=True)))\n        if len(ts) < 2:\n            continue\n        a, b = ts[0], ts[-1]\n        if set(a + b - t for t in ts) & (set(mc.keyframe(c, q=True, tc=True)) - set(ts)):\n            mc.warning(\"Flop Keys: skipped %s, an unselected key is in the way.\" % c)\n            continue\n        w = kt(c, q=True, wt=True)[0]\n        info = {}\n        for t in ts:\n            q = lambda **f: kt(c, q=True, t=(t, t), **f)[0]\n            info[t] = [q(ia=True), q(oa=True), q(itt=True), q(ott=True), q(l=True),\n                       q(iw=True) if w else 0, q(ow=True) if w else 0, q(wl=True) if w else 0]\n        # park past the curve end, then drop each key on its mirrored frame\n        park = max(mc.keyframe(c, q=True, tc=True)) - a + 1000\n        for t in reversed(ts):\n            mc.keyframe(c, e=True, t=(t, t), tc=t + park, a=True, o=\"over\")\n        for t in reversed(ts):\n            mc.keyframe(c, e=True, t=(t + park, t + park), tc=a + b - t, a=True, o=\"over\")\n        for t in ts:\n            ia, oa, it, ot, lk, iw, ow, wl = info[t]\n            n = (a + b - t,) * 2\n            kt(c, e=True, t=n, l=False)\n            kt(c, e=True, t=n, itt=ot, ott=it)\n            if ot == \"fixed\":\n                kt(c, e=True, t=n, ia=-oa)\n            if it == \"fixed\":\n                kt(c, e=True, t=n, oa=-ia)\n            if w:\n                kt(c, e=True, t=n, wl=False)\n                kt(c, e=True, t=n, iw=ow, ow=iw)\n                kt(c, e=True, t=n, wl=wl)\n            kt(c, e=True, t=n, l=lk)\n        done[c] = ts\n    mc.selectKey(cl=True)\n    for c, ts in done.items():\n        for t in ts:\n            mc.selectKey(c, add=True, k=True, t=(t, t))\nfinally:\n    mc.undoInfo(closeChunk=True)" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -369,7 +352,6 @@
         -subMenu 0
         -tearOff 0
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -389,7 +371,6 @@
         -tearOff 0
         -command "{\nstring $c[] = `keyframe -q -sl -n`;\nif (!size($c)) $c = `keyframe -q -n`;\nstring $r[];\nstring $p[];\nif (size($c)) $p = `listConnections -p 1 -s 0 -d 1 $c`;\nfor ($x in $p)\n    if (gmatch($x, \"*.rotate[XYZ]\")) {\n        string $n = plugNode($x);\n        $r = stringArrayCatenate($r, `listConnections -s 1 -d 0 -type animCurve ($n + \".rx\") ($n + \".ry\") ($n + \".rz\")`);\n    }\n$r = stringArrayRemoveDuplicates($r);\nif (size($r)) filterCurve -f euler $r;\n}" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -410,7 +391,6 @@
         -subMenu 0
         -tearOff 0
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -430,7 +410,6 @@
         -tearOff 0
         -command "{\nstring $c[] = `keyframe -q -sl -n`;\nif (!size($c)) $c = `keyframe -q -n`;\nundoInfo -ock;\nfor ($x in stringArrayRemoveDuplicates($c)) {\n    if (size(`listConnections -s 1 -d 0 ($x + \".input\")`)) continue;\n    float $v[] = sort(`keyframe -q -vc $x`);\n    if ($v[size($v) - 1] - $v[0] < 0.00001) delete $x;\n}\nundoInfo -cck;\n}" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -451,7 +430,6 @@
         -tearOff 0
         -command "{\nstring $c[] = `keyframe -q -sl -n`;\nint $sl = size($c);\nif (!$sl) $c = `keyframe -q -n`;\nundoInfo -ock;\nfor ($x in stringArrayRemoveDuplicates($c)) {\n    float $v[] = `keyframe -q -vc $x`;\n    float $ia[] = `keyTangent -q -ia $x`;\n    float $oa[] = `keyTangent -q -oa $x`;\n    int $s[] = `keyframe -q -iv $x`;\n    if ($sl) $s = `keyframe -q -sl -iv $x`;\n    for ($k = size($s) - 1; $k >= 0; $k--) {\n        int $i = $s[$k];\n        if ($i < 1 || $i > size($v) - 2) continue;\n        if (abs($v[$i] - $v[$i - 1]) < 0.0001 && abs($v[$i] - $v[$i + 1]) < 0.0001\n            && abs($oa[$i - 1]) + abs($ia[$i]) + abs($oa[$i]) + abs($ia[$i + 1]) < 0.001)\n            cutKey -cl -index $i $x;\n    }\n}\nundoInfo -cck;\n}" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
