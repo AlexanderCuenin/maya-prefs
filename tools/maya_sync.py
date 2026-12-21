@@ -26,6 +26,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -62,12 +63,14 @@ DOWNLOAD_TIMEOUT = 30  # seconds to wait for the repo download
 FILE_CATEGORIES = [
     ("marking_menus", "marking_menus", lambda: _internal("userMarkingMenuDir"), ["menu_*.mel"]),
     ("shelves", "shelves", lambda: _internal("userShelfDir"), ["shelf_*.mel"]),
+    ("icons", "icons", lambda: _internal("userBitmapsDir"),
+     ["*.png", "*.svg", "*.xpm", "*.bmp", "*.jpg", "*.jpeg", "*.iff", "*.gif"]),
     ("workspaces", "workspaces", lambda: os.path.join(prefs_dir(), "workspaces"), ["*.json"]),
 ]
 
 DEFAULT_CONFIG = {
     "sync": {
-        "marking_menus": True, "shelves": True, "workspaces": True,
+        "marking_menus": True, "shelves": True, "icons": True, "workspaces": True,
         "hotkeys": True, "panel_layouts": True, "settings": True,
         "colors": True,
     },
@@ -413,6 +416,7 @@ CATEGORY_LABELS = [
     ("marking_menus", "Marking menus"),
     ("hotkeys", "Hotkeys (and the commands they run)"),
     ("shelves", "Shelves"),
+    ("icons", "Shelf icons"),
     ("workspaces", "Workspaces"),
     ("panel_layouts", "Panel layouts"),
     ("settings", "Animation, playback and Graph Editor settings"),
@@ -1147,6 +1151,25 @@ def _default_marking_menus():
     return names
 
 
+_IMAGE_FLAG = re.compile(br'(-image1?\s+")([^"]*[\\/])([^"\\/]+)(")')
+
+
+def _bare_icon_paths(shelf_dir, icon_dir):
+    """Shelf buttons saved with a full path to one of your icons
+    (/Users/you/.../icons/x.png) point at just x.png, which Maya finds in
+    prefs/icons on every computer."""
+    icons = set(n.lower().encode("utf-8") for n in _list_files(icon_dir, ["*"]))
+    for name in _list_files(shelf_dir, ["shelf_*.mel"]):
+        path = os.path.join(shelf_dir, name)
+        with open(path, "rb") as fh:
+            text = fh.read()
+        new = _IMAGE_FLAG.sub(lambda m: m.group(1) + m.group(3) + m.group(4)
+                              if m.group(3).lower() in icons else m.group(0), text)
+        if new != text:
+            with open(path, "wb") as fh:
+                fh.write(new)
+
+
 def capture(folder=None, extra_patterns=None, include_default_menus=False, quiet=False,
             bindings=False):
     """Save your current Maya prefs in the repo layout (to ``folder``, default
@@ -1181,6 +1204,7 @@ def capture(folder=None, extra_patterns=None, include_default_menus=False, quiet
             if not os.path.isdir(dst):
                 os.makedirs(dst)
             shutil.copyfile(os.path.join(src, name), os.path.join(dst, name))
+    _bare_icon_paths(os.path.join(folder, "shelves"), os.path.join(folder, "icons"))
 
     hk = os.path.join(folder, "hotkeys")
     os.makedirs(hk)
@@ -1464,6 +1488,7 @@ def push(message=None, dry_run=False):
 _EXPORT_PARTS = {
     "marking_menus": (["marking_menus"], []),
     "shelves": (["shelves"], []),
+    "icons": (["icons"], []),
     "workspaces": (["workspaces"], ["active_workspace"]),
     "hotkeys": (["hotkeys"], ["active_hotkey_set"]),
     "panel_layouts": (["panel_layouts.json"], []),
