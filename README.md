@@ -8,4 +8,4 @@ Grab any file from [`marking_menus/`](marking_menus) and drop it into your `pref
 
 ## Syncing my whole setup
 
-Drag [`install.py`](install.py) into a Maya viewport. It keeps Maya in sync with this repo on every start: marking menus, hotkeys, shelves, workspaces and settings. You pick what each computer takes. For a computer with no internet, unzip the repo onto a flash drive, drag `install.py` in from there and pick **This folder**.
+Drag [`install.py`](install.py) into a Maya viewport to open the Prefs Sync panel. Tick what you want (marking menus, hotkeys, shelves, workspaces, settings), then either export and import a `.zip` under **Local file**, or pull and push with this repo under **GitHub**. Once you've pulled from GitHub, Maya stays in sync every time it starts. For a computer with no internet, unzip the repo onto a flash drive and drag `install.py` in from there.

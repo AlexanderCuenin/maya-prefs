@@ -964,26 +964,33 @@ def _self_update(root, log):
             log.warn("could not update the sync script: %s" % exc)
 
 
-def _run(apply, phases, offline=False, quiet=False):
+def _run(apply, phases, offline=False, quiet=False, source=None, only=None):
+    """source: a folder in the repo layout (an unzipped export) to apply
+    instead of the repo; only: the categories to apply from it."""
     if cmds is None:
         raise RuntimeError("run this inside Maya")
     t0 = time.time()
     log = _Log(quiet=quiet)
-    sha = fetch(log, offline=offline)
-    root = repo_cache()
+    if source:
+        sha, root = "import", source
+    else:
+        sha, root = fetch(log, offline=offline), repo_cache()
     if not sha or not os.path.isdir(root):
         log.warn("no copy of the repo yet; nothing to sync")
         return log
     cfg = load_config(root)
+    if source:  # add and update only, nothing is removed or retired
+        cfg.update(remove_deleted_files=False, retired={})
+        cfg["sync"] = dict((cat, bool(only is None or only.get(cat))) for cat, _l in CATEGORY_LABELS)
     prefs = _read_json(os.path.join(root, "prefs.json"), {}) or {}
-    state = _read_json(_local_state_path(), {}) or {}
+    state = {} if source else _read_json(_local_state_path(), {}) or {}
     if apply:
         _first_run_backup(log)
     live_ui = "ui" in phases and _shelf_top() is not None
 
     if "files" in phases:
         _sync_files(root, cfg, state, apply, log, live_ui)
-        if apply:
+        if apply and not source:
             _self_update(root, log)
     if "ui" in phases:
         on = cfg["sync"]
@@ -1007,9 +1014,10 @@ def _run(apply, phases, offline=False, quiet=False):
                 log.warn("workspace switch failed: %s" % exc)
 
     if apply:
-        state["sha"] = sha
-        state["synced"] = datetime.datetime.now().isoformat()
-        _write_json(_local_state_path(), state)
+        if not source:
+            state["sha"] = sha
+            state["synced"] = datetime.datetime.now().isoformat()
+            _write_json(_local_state_path(), state)
         if log.changes and "ui" in phases:
             try:
                 cmds.savePrefs(general=True, hotkeys=True, colors=True, menuSets=True, uiLayout=True)
@@ -1020,7 +1028,7 @@ def _run(apply, phases, offline=False, quiet=False):
                     pass
     verb = "applied" if apply else "differ"
     log.info("%s @ %s: %d change(s) %s, %d warning(s), %.2fs"
-             % (REPO, sha[:7], len(log.changes), verb, len(log.warnings), time.time() - t0))
+             % ("zip" if source else REPO, sha[:7], len(log.changes), verb, len(log.warnings), time.time() - t0))
     return log
 
 
@@ -1084,6 +1092,9 @@ def startup():
             return
     except Exception:
         pass
+    cmds.evalDeferred(add_menu, lowestPriority=True)
+    if not os.path.isfile(_repo_state_path()):
+        return  # never pulled here (zip only): leave GitHub alone
     _startup_log = _run(True, ("files",))
 
     def _later():
@@ -1094,7 +1105,6 @@ def startup():
             _message(log)
 
     cmds.evalDeferred(_later, lowestPriority=True)
-    cmds.evalDeferred(add_menu, lowestPriority=True)
 
 
 MENU = "mayaSyncMenu"
@@ -1112,11 +1122,8 @@ def add_menu():
         if cmds.menu(MENU, exists=True):
             cmds.deleteUI(MENU)
         cmds.menu(MENU, parent=main, label="Prefs Sync", tearOff=True)
+        cmds.menuItem(label="Open Prefs Sync...", command=lambda *_: show())
         cmds.menuItem(label="Pull from GitHub", command=lambda *_: sync())
-        cmds.menuItem(label="Check (change nothing)", command=lambda *_: check())
-        cmds.menuItem(label="Push my changes...", command=lambda *_: show())
-        cmds.menuItem(label="Choose what this computer syncs...", command=lambda *_: choose())
-        cmds.menuItem(label="Sync from GitHub or a folder...", command=lambda *_: choose_source())
         cmds.menuItem(divider=True)
         cmds.menuItem(label="Open the repo on GitHub",
                       command=lambda *_: cmds.launch(web="https://github.com/" + REPO))
@@ -1139,7 +1146,8 @@ def _default_marking_menus():
     return names
 
 
-def capture(folder=None, extra_patterns=None, include_default_menus=False, quiet=False):
+def capture(folder=None, extra_patterns=None, include_default_menus=False, quiet=False,
+            bindings=False):
     """Save your current Maya prefs in the repo layout (to ``folder``, default
     ~/maya/prefs_sync/capture) and zip it. Returns the zip path."""
     if cmds is None:
@@ -1185,7 +1193,7 @@ def capture(folder=None, extra_patterns=None, include_default_menus=False, quiet
     # cuenin_* commands come from hotkeys/bindings.json, so they aren't captured
     _write_json(os.path.join(hk, "runtime_commands.json"),
                 dict((k, v) for k, v in _read_runtime_commands().items()
-                     if not k.startswith(BINDING_PREFIX)))
+                     if bindings or not k.startswith(BINDING_PREFIX)))
 
     patterns = CAPTURE_PATTERNS + list(extra_patterns or []) + \
         list(load_config().get("capture_patterns", []))
@@ -1220,11 +1228,7 @@ def capture(folder=None, extra_patterns=None, include_default_menus=False, quiet
     })
 
     zpath = folder.rstrip("/\\") + ".zip"
-    with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as zf:
-        for base, _dirs, files in os.walk(folder):
-            for f in files:
-                full = os.path.join(base, f)
-                zf.write(full, os.path.relpath(full, folder))
+    _zip(folder, zpath)
     if not quiet:
         print("[maya_sync] Captured your prefs to %s (and %s)" % (folder, zpath))
     return zpath
@@ -1453,90 +1457,119 @@ def push(message=None, dry_run=False):
 
 
 # --------------------------------------------------------------------------
-# Window (the shelf button opens this)
+# Local file: export / import a .zip (no GitHub needed)
+# --------------------------------------------------------------------------
+# What each category is in an export: folders and prefs.json keys
+_EXPORT_PARTS = {
+    "marking_menus": (["marking_menus"], []),
+    "shelves": (["shelves"], []),
+    "workspaces": (["workspaces"], ["active_workspace"]),
+    "hotkeys": (["hotkeys"], ["active_hotkey_set"]),
+    "panel_layouts": (["panel_layouts.json"], []),
+    "settings": ([], ["optionvars", "playback"]),
+    "colors": (["colors.json"], []),
+}
+
+
+def _zip(folder, path):
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
+        for base, _dirs, files in os.walk(folder):
+            for f in files:
+                full = os.path.join(base, f)
+                zf.write(full, os.path.relpath(full, folder).replace(os.sep, "/"))
+
+
+def export_zip(path, only=None):
+    """Save this Maya's prefs (the categories ticked in ``only``, default the
+    panel's choices) to a .zip that import_zip can load on any computer."""
+    only = only or machine_choices()
+    tmp = tempfile.mkdtemp(prefix="maya_sync_")
+    try:
+        folder = os.path.join(tmp, "prefs")
+        capture(folder, quiet=True, bindings=True)
+        prefs_path = os.path.join(folder, "prefs.json")
+        prefs = _read_json(prefs_path, {}) or {}
+        for cat, (paths, keys) in _EXPORT_PARTS.items():
+            if only.get(cat):
+                continue
+            for rel in paths:
+                full = os.path.join(folder, rel)
+                if os.path.isdir(full):
+                    shutil.rmtree(full)
+                elif os.path.isfile(full):
+                    os.remove(full)
+            for key in keys:
+                prefs.pop(key, None)
+        _write_json(prefs_path, prefs)
+        _write_json(os.path.join(folder, "captured_from.json"), dict(
+            _read_json(os.path.join(folder, "captured_from.json"), {}) or {},
+            categories=sorted(c for c, on in only.items() if on)))
+        if not os.path.isdir(os.path.dirname(os.path.abspath(path))):
+            os.makedirs(os.path.dirname(os.path.abspath(path)))
+        _zip(folder, path)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    print("[maya_sync] Exported your prefs to %s" % path)
+    return path
+
+
+def import_zip(path, only=None, prompt_restart=True):
+    """Load a .zip made by export_zip (the categories ticked in ``only``,
+    default the panel's choices). Adds and updates, never deletes."""
+    only = only or machine_choices()
+    tmp = tempfile.mkdtemp(prefix="maya_sync_")
+    try:
+        with zipfile.ZipFile(path) as zf:
+            for name in zf.namelist():
+                if name.startswith(("/", "\\")) or ".." in name.replace("\\", "/").split("/"):
+                    raise ValueError("unsafe path in zip: %s" % name)
+            zf.extractall(tmp)
+        root = tmp
+        inner = [d for d in os.listdir(tmp) if os.path.isdir(os.path.join(tmp, d))]
+        if not os.path.isfile(os.path.join(root, "prefs.json")) and len(inner) == 1:
+            root = os.path.join(tmp, inner[0])  # zipped with its folder
+        if not os.path.isfile(os.path.join(root, "prefs.json")):
+            raise ValueError("%s isn't a prefs export" % os.path.basename(path))
+        log = _run(True, ("files", "ui"), source=root, only=only)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    _message(log)
+    if prompt_restart and log.changes:
+        ask_restart("Imported %d change(s) from %s." % (len(log.changes), os.path.basename(path)))
+    return log.changes
+
+
+# --------------------------------------------------------------------------
+# The Prefs Sync panel (shelf button, menu and installer open this):
+# what to sync on top, then a Local file tab and a GitHub tab.
 # --------------------------------------------------------------------------
 WINDOW = "mayaSyncWin"
 
 
-def show():
-    if cmds.window(WINDOW, exists=True):
-        cmds.deleteUI(WINDOW)
-    cmds.window(WINDOW, title="Maya Prefs Sync", widthHeight=(360, 240), sizeable=False)
-    cmds.columnLayout(adjustableColumn=True, rowSpacing=6, columnOffset=("both", 8))
-    state = _read_json(_local_state_path(), {}) or {}
-    cmds.text(label="Repo: %s (%s)" % (REPO, BRANCH), align="left")
-    cmds.text(label="Last sync: %s @ %s" % ((state.get("synced") or "never")[:16].replace("T", " "),
-                                            (state.get("sha") or "-")[:7]), align="left")
-    cmds.separator(height=6, style="in")
-    cmds.button(label="Pull from GitHub", height=30, command=lambda *_: sync(),
-                annotation="Make Maya match the repo")
-    cmds.button(label="Check (change nothing)", command=lambda *_: check())
-    off = [label for cat, label in CATEGORY_LABELS if not machine_choices()[cat]]
-    cmds.button(label="Choose what this computer syncs...", command=lambda *_: choose(),
-                annotation="Skipping here: " + (", ".join(off) if off else "nothing"))
-    cmds.separator(height=6, style="in")
-    field = cmds.textField(placeholderText="What did you change? (optional)")
-    cmds.button(label="Push my Maya changes to GitHub", height=30,
-                command=lambda *_: push(cmds.textField(field, q=True, text=True) or None),
-                annotation="Needs your token in ~/maya/prefs_sync/token.txt")
-    cmds.showWindow(WINDOW)
+def _ask_token():
+    """Push needs a token; ask for it the first time and keep it on this computer."""
+    if _token():
+        return True
+    path = os.path.join(sync_dir(), "token.txt")
+    res = cmds.promptDialog(
+        title="Maya Prefs Sync", button=["Save", "Cancel"], defaultButton="Save",
+        cancelButton="Cancel", dismissString="Cancel",
+        message="Pushing needs a GitHub token for %s\n(fine-grained, Contents: Read and write).\n"
+                "It is saved only on this computer, in\n%s" % (REPO, path))
+    tok = cmds.promptDialog(q=True, text=True).strip() if res == "Save" else ""
+    if tok:
+        if not os.path.isdir(sync_dir()):
+            os.makedirs(sync_dir())
+        with open(path, "w") as fh:
+            fh.write(tok)
+    return bool(tok)
 
 
-def choose(pull_after=None):
-    """Pick which categories this computer syncs (saved only on this computer).
-    Returns True if saved. pull_after=None asks whether to pull right away."""
-    picked = {}
-
-    def _ui():
-        form = cmds.setParent(q=True)
-        cmds.formLayout(form, e=True, width=340)
-        col = cmds.columnLayout(adjustableColumn=True, rowSpacing=4)
-        cmds.text(label="Sync these on this computer:", align="left", font="boldLabelFont")
-        cmds.text(label="Unticked ones are left alone here, both when pulling and\n"
-                        "when pushing. Saved only on this computer.", align="left")
-        cmds.separator(height=8, style="none")
-        boxes = {}
-        current = machine_choices()
-        for cat, label in CATEGORY_LABELS:
-            boxes[cat] = cmds.checkBox(label=label, value=current[cat])
-        cmds.separator(height=8, style="none")
-
-        def _done(ok):
-            if ok:
-                for cat, box in boxes.items():
-                    picked[cat] = cmds.checkBox(box, q=True, value=True)
-            cmds.layoutDialog(dismiss="save" if ok else "cancel")
-        row = cmds.rowLayout(numberOfColumns=2, columnWidth2=(165, 165))
-        cmds.button(label="Save", width=160, command=lambda *_: _done(True))
-        cmds.button(label="Cancel", width=160, command=lambda *_: _done(False))
-        cmds.setParent("..")
-        cmds.formLayout(form, e=True, attachForm=[(col, "top", 8), (col, "left", 8),
-                                                   (col, "right", 8), (col, "bottom", 8)])
-
-    if cmds.layoutDialog(ui=_ui, title="Maya Prefs Sync") != "save" or not picked:
-        return False
-    set_machine_choices(picked)
-    off = [label for cat, label in CATEGORY_LABELS if not picked[cat]]
-    print("[maya_sync] this computer now skips: %s" % (", ".join(off) or "nothing"))
-    if pull_after is None:
-        pull_after = cmds.confirmDialog(
-            title="Maya Prefs Sync", message="Saved. Pull from GitHub now?",
-            button=["Pull", "Later"], defaultButton="Pull",
-            cancelButton="Later", dismissString="Later") == "Pull"
-    if pull_after:
-        sync()
-    return True
-
-
-def choose_source():
-    """Switch this computer between GitHub and a folder (flash drive or
-    shared drive holding a copy of the repo), then pull."""
+def _pick_source(*_):
     now = source_folder()
     answer = cmds.confirmDialog(
-        title="Maya Prefs Sync",
-        message="This computer syncs from: %s\n\nWhere should it get your prefs?"
-                % (now or "GitHub"),
-        button=["GitHub", "A folder...", "Cancel"], defaultButton="A folder...",
+        title="Maya Prefs Sync", message="Pull from: %s" % (now or "GitHub"),
+        button=["GitHub", "A folder...", "Cancel"], defaultButton="GitHub",
         cancelButton="Cancel", dismissString="Cancel")
     if answer == "GitHub":
         set_source_folder(None)
@@ -1547,10 +1580,72 @@ def choose_source():
             return
         if not is_repo_folder(picked[0]):
             cmds.confirmDialog(title="Maya Prefs Sync", button=["OK"], message=(
-                "That folder doesn't look like a copy of the prefs repo.\n"
+                "That folder isn't a copy of the prefs repo.\n"
                 "Pick the folder that has install.py and tools/ in it."))
             return
         set_source_folder(picked[0])
-    else:
-        return
-    sync()
+    show()
+
+
+def show():
+    if cmds.window(WINDOW, exists=True):
+        cmds.deleteUI(WINDOW)
+    cmds.window(WINDOW, title="Maya Prefs Sync", width=320, sizeable=False,
+                resizeToFitChildren=True)
+    cmds.columnLayout(adjustableColumn=True, rowSpacing=4, columnOffset=("both", 8))
+    cmds.separator(height=4, style="none")
+    cmds.text(label="Prefs", align="left", font="boldLabelFont")
+    current = machine_choices()
+    for cat, label in CATEGORY_LABELS:
+        cmds.checkBox(label=label, value=current[cat],
+                      changeCommand=lambda on, c=cat: set_machine_choices({c: on}))
+    cmds.separator(height=8, style="none")
+
+    tabs = cmds.tabLayout(innerMarginWidth=8, innerMarginHeight=8)
+    local = cmds.columnLayout(adjustableColumn=True, rowSpacing=6)
+    cmds.text(label="A .zip of the ticked prefs, for any computer.", align="left")
+
+    def _export(*_):
+        stamp = datetime.date.today().isoformat()
+        picked = cmds.fileDialog2(fileMode=0, fileFilter="Zip (*.zip)", caption="Export prefs",
+                                  startingDirectory=os.path.join(os.path.expanduser("~"),
+                                                                    "maya_prefs_%s.zip" % stamp))
+        if picked:
+            path = picked[0] if picked[0].lower().endswith(".zip") else picked[0] + ".zip"
+            export_zip(path)
+            cmds.inViewMessage(amg="Exported to " + os.path.basename(path),
+                               pos="topCenter", fade=True, fadeStayTime=2500)
+
+    def _import(*_):
+        picked = cmds.fileDialog2(fileMode=1, fileFilter="Zip (*.zip)", caption="Import prefs")
+        if picked:
+            try:
+                import_zip(picked[0])
+            except Exception as exc:
+                cmds.confirmDialog(title="Maya Prefs Sync", button=["OK"],
+                                   message="Import failed:\n%s" % exc)
+
+    cmds.button(label="Import", height=30, command=_import)
+    cmds.button(label="Export", height=30, command=_export)
+    cmds.setParent("..")
+
+    git = cmds.columnLayout(adjustableColumn=True, rowSpacing=6)
+    state = _read_json(_local_state_path(), {}) or {}
+    cmds.rowLayout(numberOfColumns=2, adjustableColumn=1)
+    cmds.text(label="From: %s   Last pull: %s" % (
+        os.path.basename(source_folder().rstrip("/\\")) if source_folder() else REPO,
+        (state.get("synced") or "never")[:16].replace("T", " ")), align="left")
+    cmds.button(label="Change...", command=_pick_source)
+    cmds.setParent("..")
+    cmds.button(label="Pull", height=30, command=lambda *_: sync())
+    field = cmds.textField(placeholderText="What did you change? (optional)")
+
+    def _push(*_):
+        if _ask_token():
+            push(cmds.textField(field, q=True, text=True) or None)
+    cmds.button(label="Push", height=30, command=_push, enable=not source_folder())
+    cmds.setParent("..")
+    cmds.tabLayout(tabs, e=True, tabLabel=((local, "Local file"), (git, "GitHub")))
+    cmds.setParent("..")
+    cmds.separator(height=4, style="none")
+    cmds.showWindow(WINDOW)
