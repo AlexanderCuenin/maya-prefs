@@ -207,6 +207,47 @@ def _list_files(folder, patterns):
 # --------------------------------------------------------------------------
 # GitHub
 # --------------------------------------------------------------------------
+_SSL_CTX = []
+
+
+def _ssl_context():
+    """Maya's own Python often ships with no CA certificates (on a Mac it
+    fails with CERTIFICATE_VERIFY_FAILED). Verification stays on: when the
+    default store is empty, load the operating system's trusted roots."""
+    if _SSL_CTX:
+        return _SSL_CTX[0]
+    import ssl
+    import subprocess
+    ctx = ssl.create_default_context()
+    if not ctx.get_ca_certs():
+        try:
+            import certifi
+            ctx.load_verify_locations(certifi.where())
+        except Exception:
+            pass
+    if not ctx.get_ca_certs() and sys.platform == "darwin":
+        for chain in ("/System/Library/Keychains/SystemRootCertificates.keychain",
+                      "/Library/Keychains/System.keychain"):
+            try:
+                pem = subprocess.check_output(
+                    ["/usr/bin/security", "find-certificate", "-a", "-p", chain])
+                if pem.strip():
+                    ctx.load_verify_locations(cadata=pem.decode("ascii", "ignore"))
+            except Exception:
+                pass
+    if not ctx.get_ca_certs():
+        for path in ("/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt",
+                     "/etc/ssl/cert.pem", "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem"):
+            if os.path.isfile(path):
+                try:
+                    ctx.load_verify_locations(path)
+                    break
+                except Exception:
+                    pass
+    _SSL_CTX.append(ctx)
+    return ctx
+
+
 def _token():
     tok = os.environ.get("MAYA_SYNC_TOKEN", "").strip()
     if tok:
@@ -230,7 +271,7 @@ def _http_get(url, accept, timeout, method=None, body=None):
     tok = _token()
     if tok:
         req.add_header("Authorization", "Bearer " + tok)
-    resp = urlopen(req, timeout=timeout)
+    resp = urlopen(req, timeout=timeout, context=_ssl_context())
     try:
         return resp.read()
     finally:
