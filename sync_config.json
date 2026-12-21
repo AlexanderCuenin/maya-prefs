@@ -8,7 +8,7 @@
     "settings": true,
     "colors": true
   },
-  "remove_deleted_files": true,
+  "remove_deleted_files": false,
   "show_message": true,
   "capture_patterns": [],
   "retired": {

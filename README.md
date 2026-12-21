@@ -49,8 +49,8 @@ Only you can change this repo. It's public, so others can see it. Make it privat
 | `colors.json` | UI and viewport colors |
 | `panel_layouts.json` | Panels > Saved Layouts |
 | `hotkeys/` | Hotkey sets and the runtime commands they call |
-| `marking_menus/` | The marking menu files Maya reads. Each is self-contained, so you can send one to a friend |
-| `marking_menus_src/` | Readable sources for the cuenin menus: `menu.json` plus one script per item. Rebuild with `python tools/marking_menus.py build` |
+| `marking_menus/` | Your marking menus. Each is self-contained, so you can send one to a friend. Maya only loads them named `menu_<name>.mel`, so the sync adds that prefix in Maya (a friend renames the file) |
+| `scripts/` | The scripts behind the cuenin menus: one folder per menu with `menu.json` (layout) plus one file per item. Rebuild with `python tools/marking_menus.py build` |
 | `shelves/`, `workspaces/` | Shelves and saved workspaces |
 | `sync_config.json` | Repo-wide options, including `retired` files to take out of Maya |
 | `install.py`, `tools/` | The installer, the sync script and the marking menu builder |

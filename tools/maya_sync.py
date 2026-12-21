@@ -58,12 +58,30 @@ BRANCH = "main"
 CHECK_TIMEOUT = 3      # seconds to wait for GitHub's "latest commit" answer
 DOWNLOAD_TIMEOUT = 30  # seconds to wait for the repo download
 
-# Repo layout: category -> (folder in repo, local folder getter, file patterns)
+# Repo layout: category -> (folder in repo, local folder getter, file patterns
+# as Maya names them on disk)
 FILE_CATEGORIES = [
     ("marking_menus", "marking_menus", lambda: _internal("userMarkingMenuDir"), ["menu_*.mel"]),
     ("shelves", "shelves", lambda: _internal("userShelfDir"), ["shelf_*.mel"]),
     ("workspaces", "workspaces", lambda: os.path.join(prefs_dir(), "workspaces"), ["*.json"]),
 ]
+
+# Maya only treats files called menu_<name>.mel as marking menus, but the repo
+# stores them without that prefix. The sync adds it going into Maya and takes
+# it off coming back. Repo files that still carry it are accepted too.
+LOCAL_PREFIX = {"marking_menus": "menu_"}
+REPO_PATTERNS = {"marking_menus": ["*.mel"]}
+
+
+def _local_name(cat, repo_name):
+    pre = LOCAL_PREFIX.get(cat, "")
+    return repo_name if repo_name.lower().startswith(pre.lower()) else pre + repo_name
+
+
+def _repo_name(cat, local_name):
+    pre = LOCAL_PREFIX.get(cat, "")
+    return local_name[len(pre):] if pre and local_name.lower().startswith(pre.lower()) else local_name
+
 
 DEFAULT_CONFIG = {
     "sync": {
@@ -576,9 +594,11 @@ def _sync_files(root, cfg, state, apply, log, live_ui):
             continue
         src_dir = os.path.join(root, repo_sub)
         dst_dir = local_dir_fn()
-        wanted = _list_files(src_dir, patterns)
-        for name in wanted:
-            src, dst = os.path.join(src_dir, name), os.path.join(dst_dir, name)
+        wanted = []  # local (on-disk) names
+        for repo_name in _list_files(src_dir, REPO_PATTERNS.get(cat, patterns)):
+            name = _local_name(cat, repo_name)
+            wanted.append(name)
+            src, dst = os.path.join(src_dir, repo_name), os.path.join(dst_dir, name)
             h = _file_hash(src)
             key = cat + "/" + name
             if os.path.isfile(dst) and _file_hash(dst) == h:
@@ -965,7 +985,8 @@ def capture(folder=None, extra_patterns=None, include_default_menus=False, quiet
     defaults = set() if include_default_menus else _default_marking_menus()
     # A menu that shares a built-in's name (your own CommonModelingPanes, say)
     # is still yours once it's in the repo, so keep capturing it.
-    defaults -= set(n.lower() for n in _list_files(os.path.join(repo_cache(), "marking_menus"), ["*.mel"]))
+    defaults -= set(_local_name("marking_menus", n).lower()
+                    for n in _list_files(os.path.join(repo_cache(), "marking_menus"), ["*.mel"]))
     retired = load_config().get("retired", {})
     for cat, repo_sub, local_dir_fn, patterns in FILE_CATEGORIES:
         src = local_dir_fn()
@@ -977,7 +998,7 @@ def capture(folder=None, extra_patterns=None, include_default_menus=False, quiet
             dst = os.path.join(folder, repo_sub)
             if not os.path.isdir(dst):
                 os.makedirs(dst)
-            shutil.copyfile(os.path.join(src, name), os.path.join(dst, name))
+            shutil.copyfile(os.path.join(src, name), os.path.join(dst, _repo_name(cat, name)))
 
     hk = os.path.join(folder, "hotkeys")
     os.makedirs(hk)
@@ -1053,7 +1074,7 @@ _JSON_FILES = {
     "hotkeys/runtime_commands.json": (1, True),
 }
 # Folders merged file by file: folder -> patterns
-_FILE_DIRS = dict((sub, pats) for _c, sub, _f, pats in FILE_CATEGORIES)
+_FILE_DIRS = dict((sub, REPO_PATTERNS.get(c, pats)) for c, sub, _f, pats in FILE_CATEGORIES)
 _FILE_DIRS["hotkeys"] = ["*.mhk"]
 _DELETE = object()
 
