@@ -31,8 +31,9 @@ class FakeMaya(object):
             self.tangent = ["spline", "stepped"]
 
     # --- cmds API surface used by the tool
-    def internalVar(self, userPrefDir=False, userMarkingMenuDir=False, userShelfDir=False):
+    def internalVar(self, userPrefDir=False, userMarkingMenuDir=False, userShelfDir=False, userBitmapsDir=False):
         if userPrefDir: return self.prefs + "/"
+        if userBitmapsDir: return os.path.join(self.prefs, "icons") + "/"
         if userMarkingMenuDir: return os.path.join(self.prefs, "markingMenus") + "/"
         if userShelfDir: return os.path.join(self.prefs, "shelves") + "/"
     def about(self, version=False, apiVersion=False):
@@ -331,7 +332,7 @@ try:
     if not os.path.isdir(os.path.join(c.prefs, "shelves")): os.makedirs(os.path.join(c.prefs, "shelves"))
     open(os.path.join(c.prefs, "shelves", "shelf_Studio.mel"), "w").write("// studio shelf")
     c.ov["timeSliderTickSize"] = 42
-    assert ms.push(dry_run=True) == [], ms.push(dry_run=True)
+    assert not [c for c in ms.push(dry_run=True) if "shelves/" in c or "icons/" in c]
     open(os.path.join(c.prefs, "markingMenus", "menu_WorkMM.mel"), "w").write("// made at work")
     assert [x for x in ms.push(dry_run=True) if "marking_menus/menu_WorkMM.mel" in x]
     assert not gh.exists("shelves/shelf_Studio.mel")
@@ -438,6 +439,27 @@ try:
         ms.import_zip(bad); raise AssertionError("unsafe zip accepted")
     except ValueError:
         pass
+
+    # 19. Shelf icons: pushed with the shelf, which points at them by file
+    #     name, and installed into prefs/icons on the other computer
+    use(a)
+    ms._token = lambda: "tok"
+    gh.online = True
+    os.makedirs(os.path.join(a.prefs, "icons"))
+    open(os.path.join(a.prefs, "icons", "bakeIt.png"), "wb").write(b"\x89PNG\x00")
+    full = os.path.join(a.prefs, "icons", "bakeIt.png")
+    open(os.path.join(a.prefs, "shelves", "shelf_Anim.mel"), "w").write(
+        'shelfButton -image "%s" -image1 "%s" -command "x";\nshelfButton -image "commandButton.png";' % (full, full))
+    ms.push()
+    assert gh.read("icons/bakeIt.png") == b"\x89PNG\x00"
+    shelf = gh.read("shelves/shelf_Anim.mel").decode()
+    assert '-image "bakeIt.png" -image1 "bakeIt.png"' in shelf and a.prefs not in shelf
+    use(b)
+    ms.sync(prompt_restart=False)
+    assert open(os.path.join(b.prefs, "icons", "bakeIt.png"), "rb").read() == b"\x89PNG\x00"
+    assert ms.check() == []
+    use(a)
+    assert not [c for c in ms.push(dry_run=True) if "shelves/" in c or "icons/" in c]
 
     # 11. No token -> push refuses politely
     gh.online = True
