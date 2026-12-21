@@ -62,7 +62,7 @@ class FakeMaya(object):
         if e and current: self.hkcur = name
     keys = None
     def nameCommand(self, name, annotation=None, command=None, sourceType=None):
-        self.namecmds = getattr(self, "namecmds", {}); self.namecmds[name] = command
+        self.namecmds = getattr(self, "namecmds", {}); self.namecmds[name] = command; return name
     def hotkey(self, key=None, q=False, keyShortcut=None, sht=False, ctl=False, alt=False,
                name=None, releaseName=None):
         if self.keys is None: self.keys = {}
@@ -384,10 +384,9 @@ try:
     gh.edit({"scripts/s/splice.mel": b"splice!",
              "hotkeys/bindings.json": json.dumps({
                  "commands": {"cuenin_Splice": {"file": "scripts/s/splice.mel"},
-                              "cuenin_Break": {"mel": "keyTangent -lock off;"},
                               "cuenin_ResetMM": {"marking_menu": "menu_cuenin_reset_MM"}},
                  "keys": [{"key": "x", "press": "cuenin_Splice"},
-                          {"key": "z", "press": "cuenin_Break"},
+                          {"key": "z", "press": "BreakTangents", "release": "UnifyTangents"},
                           {"key": "a", "shift": True, "press": "cuenin_ResetMM_Press",
                            "release": "cuenin_ResetMM_Release"}]}).encode()})
     ms.sync()
@@ -407,7 +406,8 @@ try:
     p = json.loads(gh.read("prefs.json")); p.pop("active_hotkey_set")
     gh.edit({"prefs.json": json.dumps(p).encode()})
     ms.sync()
-    assert e.hkcur == "cuenin" and e.keys[("cuenin", "z", False, False, False, "press")] == "cuenin_BreakNameCommand"
+    assert e.hkcur == "cuenin" and e.keys[("cuenin", "z", False, False, False, "press")] == "cuenin_BreakTangentsNameCommand"
+    assert e.namecmds["cuenin_UnifyTangentsNameCommand"] == "UnifyTangents" and "UnifyTangents" not in e.rtc
 
     # 17. Work (no internet) saves to the flash drive, home uploads it to GitHub
     drive = os.path.join(tmp, "usb", "maya-prefs-main")

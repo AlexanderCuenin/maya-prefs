@@ -726,6 +726,7 @@ def _sync_hotkeys(root, prefs, state, apply, log):
 # --------------------------------------------------------------------------
 # hotkeys/bindings.json: keys Claude sets up in the repo, applied on top of
 # whatever hotkey set is active (so a pushed hotkey set doesn't undo them).
+#   "press"/"release" can also be one of Maya's own runtime commands.
 #   "commands": name -> {"mel": code} | {"file": "path/in/repo.mel"}
 #               | {"marking_menu": "menu_x"} (makes name_Press / name_Release)
 #   "keys": [{"key": "x", "shift": false, "ctrl": false, "alt": false,
@@ -795,7 +796,9 @@ def _sync_bindings(root, apply, log):
             rtc = k.get(which)
             if not rtc:
                 continue
-            nc = rtc + "NameCommand"
+            # Maya's own runtime commands (BreakTangents, TangentFlat...) get
+            # a cuenin_ name command too, so nothing of Maya's is renamed
+            nc = (rtc if rtc.startswith(BINDING_PREFIX) else BINDING_PREFIX + rtc) + "NameCommand"
             try:
                 have = cmds.hotkey(k["key"], q=True, **dict(mods, **{flag: True}))
             except Exception:
@@ -805,8 +808,8 @@ def _sync_bindings(root, apply, log):
             log.change("hotkey: %s %s -> %s" % (label, which, rtc))
             if apply:
                 try:
-                    cmds.nameCommand(nc, annotation=rtc, command=rtc, sourceType="mel")
-                    cmds.hotkey(keyShortcut=k["key"], **dict(mods, **{flag: nc}))
+                    made = cmds.nameCommand(nc, annotation=rtc, command=rtc, sourceType="mel") or nc
+                    cmds.hotkey(keyShortcut=k["key"], **dict(mods, **{flag: made}))
                 except Exception as exc:
                     log.warn("hotkey %s failed: %s" % (label, exc))
 

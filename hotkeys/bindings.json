@@ -1,19 +1,50 @@
 {
   "commands": {
-    "cuenin_SpliceKeys": {"file": "scripts/cuenin_splines_MM/splice_keys.mel"},
-    "cuenin_BreakTangents": {"mel": "keyTangent -lock off;"},
-    "cuenin_UnifyTangents": {"mel": "keyTangent -lock on;"},
-    "cuenin_FlatTangents": {"mel": "keyTangent -itt flat -ott flat;"},
-    "cuenin_ResetMM": {"marking_menu": "menu_cuenin_reset_MM"},
-    "cuenin_SplinesMM": {"marking_menu": "menu_cuenin_splines_MM"},
-    "cuenin_BakingMM": {"marking_menu": "menu_cuenin_baking_MM"}
+    "cuenin_SpliceKeys": {
+      "file": "scripts/cuenin_splines_MM/splice_keys.mel"
+    },
+    "cuenin_ResetMM": {
+      "marking_menu": "menu_cuenin_reset_MM"
+    },
+    "cuenin_SplinesMM": {
+      "marking_menu": "menu_cuenin_splines_MM"
+    },
+    "cuenin_BakingMM": {
+      "marking_menu": "menu_cuenin_baking_MM"
+    }
   },
   "keys": [
-    {"key": "x", "press": "cuenin_SpliceKeys"},
-    {"key": "z", "press": "cuenin_BreakTangents", "release": "cuenin_UnifyTangents"},
-    {"key": "a", "shift": true, "press": "cuenin_ResetMM_Press", "release": "cuenin_ResetMM_Release"},
-    {"key": "s", "shift": true, "press": "cuenin_SplinesMM_Press", "release": "cuenin_SplinesMM_Release"},
-    {"key": "x", "shift": true, "press": "cuenin_BakingMM_Press", "release": "cuenin_BakingMM_Release"},
-    {"key": "d", "shift": true, "press": "cuenin_FlatTangents"}
+    {
+      "key": "x",
+      "press": "cuenin_SpliceKeys"
+    },
+    {
+      "key": "z",
+      "press": "BreakTangents",
+      "release": "UnifyTangents"
+    },
+    {
+      "key": "a",
+      "shift": true,
+      "press": "cuenin_ResetMM_Press",
+      "release": "cuenin_ResetMM_Release"
+    },
+    {
+      "key": "s",
+      "shift": true,
+      "press": "cuenin_SplinesMM_Press",
+      "release": "cuenin_SplinesMM_Release"
+    },
+    {
+      "key": "x",
+      "shift": true,
+      "press": "cuenin_BakingMM_Press",
+      "release": "cuenin_BakingMM_Release"
+    },
+    {
+      "key": "d",
+      "shift": true,
+      "press": "TangentFlat"
+    }
   ]
 }
