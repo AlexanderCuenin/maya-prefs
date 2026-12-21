@@ -1076,7 +1076,6 @@ def add_menu():
         cmds.menuItem(label="Push my changes...", command=lambda *_: show())
         cmds.menuItem(label="Choose what this computer syncs...", command=lambda *_: choose())
         cmds.menuItem(label="Sync from GitHub or a folder...", command=lambda *_: choose_source())
-        cmds.menuItem(label="Upload changes from a folder...", command=lambda *_: upload_folder())
         cmds.menuItem(divider=True)
         cmds.menuItem(label="Open the repo on GitHub",
                       command=lambda *_: cmds.launch(web="https://github.com/" + REPO))
@@ -1360,7 +1359,9 @@ def push(message=None, dry_run=False):
         raise RuntimeError("run this inside Maya")
     log = _Log()
     if source_folder():
-        return _push_to_folder(source_folder(), log, dry_run)
+        log.warn("this computer syncs from a folder (%s), so Push is off here" % source_folder())
+        _message(log)
+        return []
     if not dry_run and not _token():
         log.warn("no GitHub token. Make a fine-grained token for %s with "
                  "'Contents: Read and write' and save it in %s"
@@ -1407,108 +1408,6 @@ def push(message=None, dry_run=False):
         shutil.rmtree(tmp, ignore_errors=True)
     if not dry_run:
         _message(log)
-    return log.changes
-
-
-# --------------------------------------------------------------------------
-# No-internet computers: Push saves into the source folder (flash drive), and
-# a computer with internet later sends those changes to GitHub with
-# upload_folder(). The folder keeps a copy of what it held before the first
-# such push in .maya_sync_base/, so the upload only sends what changed.
-# --------------------------------------------------------------------------
-BASE_DIR = ".maya_sync_base"
-
-
-def _write_files(root, new_files):
-    for rel, data in new_files.items():
-        path = os.path.join(root, *rel.split("/"))
-        if data is None:
-            if os.path.isfile(path):
-                os.remove(path)
-            continue
-        if not os.path.isdir(os.path.dirname(path)):
-            os.makedirs(os.path.dirname(path))
-        with open(path, "wb") as fh:
-            fh.write(data)
-
-
-def _push_to_folder(folder, log, dry_run):
-    base = repo_cache()
-    if not is_repo_folder(folder):
-        log.warn("%s isn't plugged in; nothing saved" % folder)
-        _message(log)
-        return []
-    if not os.path.isdir(base):
-        log.warn("sync once before pushing so there is a copy to compare with")
-        return []
-    tmp = tempfile.mkdtemp(prefix="maya_sync_")
-    try:
-        local = os.path.join(tmp, "local")
-        capture(local, quiet=True)
-        changes, conflicts, new_files = _plan_push(base, local, folder, load_config(folder))
-        for c in conflicts:
-            log.warn("kept the folder's version of %s (it changed there too)" % c)
-        for c in changes:
-            log.change(c)
-        if not new_files:
-            log.info("nothing to save")
-        elif dry_run:
-            log.info("%d change(s) would be saved to %s" % (len(changes), folder))
-        else:
-            keep = os.path.join(folder, BASE_DIR)
-            if not os.path.isdir(keep):  # what GitHub had, for the upload later
-                shutil.copytree(base, keep, ignore=shutil.ignore_patterns(".*"))
-            _write_files(folder, new_files)
-            log.info("Saved %d change(s) to %s. Upload them from a computer with "
-                     "internet: Prefs Sync > Upload changes from a folder." % (len(changes), folder))
-            fetch(log)
-            _run(True, ("files", "ui"), offline=True, quiet=True)
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-    if not dry_run:
-        _message(log)
-    return log.changes
-
-
-def upload_folder(folder=None, message=None):
-    """Send changes saved on a no-internet computer (into ``folder``) to GitHub."""
-    log = _Log()
-    if folder is None:
-        picked = cmds.fileDialog2(fileMode=3, caption="Pick the flash drive folder with your saved changes")
-        if not picked:
-            return []
-        folder = picked[0]
-    base = os.path.join(folder, BASE_DIR)
-    if not is_repo_folder(folder) or not os.path.isdir(base):
-        log.warn("no saved changes in %s (Push on the other computer first)" % folder)
-        _message(log)
-        return []
-    if not _token():
-        log.warn("no GitHub token in %s" % os.path.join(sync_dir(), "token.txt"))
-        _message(log)
-        return []
-    remote_sha = latest_commit()
-    tmp = tempfile.mkdtemp(prefix="maya_sync_")
-    try:
-        remote = os.path.join(tmp, "remote")
-        _download(remote_sha, log, dest=remote)
-        changes, conflicts, new_files = _plan_push(base, folder, remote, load_config(remote))
-        for c in conflicts:
-            log.warn("kept GitHub's version of %s (it changed there too)" % c)
-        for c in changes:
-            log.change(c)
-        if new_files:
-            msg = message or "Update from a no-internet computer (via %s)" % os.path.basename(folder)
-            if len(changes) <= 8:
-                msg += "\n\n" + "\n".join("- " + c for c in changes)
-            new_sha = _commit(remote_sha, new_files, msg)
-            log.info("Uploaded %d change(s) to %s @ %s" % (len(changes), REPO, new_sha[:7]))
-        else:
-            log.info("nothing new to upload")
-        shutil.rmtree(base, ignore_errors=True)
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-    _message(log)
     return log.changes
 
 
