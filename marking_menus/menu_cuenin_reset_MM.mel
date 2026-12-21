@@ -146,26 +146,6 @@
         menuEditorMenuItem7;
 
     menuItem
-        -label "Reset Pivot" 
-        -divider 0
-        -subMenu 0
-        -tearOff 0
-        -command "manipPivot -reset;" 
-        -optionBox 0
-        -enable 1
-        -visible 1
-        -data 0
-        -allowOptionBoxes 1
-        -postMenuCommandOnce 0
-        -enableCommandRepeat 1
-        -echoCommand 0
-        -italicized 0
-        -boldFont 1
-        -sourceType "mel" 
-        -longDivider 1
-        menuEditorMenuItem8;
-
-    menuItem
         -label "separator" 
         -divider 1
         -dividerLabel "separator" 
@@ -182,7 +162,7 @@
         -boldFont 0
         -sourceType "mel" 
         -longDivider 1
-        menuEditorMenuItem9;
+        menuEditorMenuItem8;
 
     menuItem
         -label "Delete All Animation" 
@@ -202,7 +182,7 @@
         -boldFont 0
         -sourceType "mel" 
         -longDivider 1
-        menuEditorMenuItem10;
+        menuEditorMenuItem9;
 
 setParent -m ..;
 

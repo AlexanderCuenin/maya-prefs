@@ -43,11 +43,6 @@
       "script": "reset_all.mel"
     },
     {
-      "label": "Reset Pivot",
-      "bold": true,
-      "script": "reset_pivot.mel"
-    },
-    {
       "label": "separator",
       "divider": true
     },
