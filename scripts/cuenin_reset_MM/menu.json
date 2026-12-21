@@ -38,14 +38,22 @@
       "script": "clear_channel_box_selection.mel"
     },
     {
-      "label": "Reset Pose",
+      "label": "Reset All",
       "bold": true,
-      "script": "reset_pose.mel"
+      "script": "reset_all.mel"
     },
     {
       "label": "Reset Pivot",
       "bold": true,
       "script": "reset_pivot.mel"
+    },
+    {
+      "label": "separator",
+      "divider": true
+    },
+    {
+      "label": "Delete All Animation",
+      "script": "delete_all_animation.mel"
     }
   ]
 }
