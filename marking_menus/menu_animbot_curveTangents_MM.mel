@@ -1,0 +1,341 @@
+
+    menuItem
+        -label "Buffer Snap" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "doBuffer snapshot graphEditor1GraphEd;\ndoUpdateTangentFeedback;" 
+        -optionBox 0
+        -header 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "E" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "bufferSnap.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem15;
+
+    menuItem
+        -label "Auto Tangent" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "python(\"from animBot._api.core import CORE as ANIMBOT_CORE; ANIMBOT_CORE.trigger.tangents_autoTangent();\");\n" 
+        -optionBox 0
+        -header 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "NW" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "/Users/alexandercuenin/Library/Preferences/Autodesk/maya/scripts/animBot/_resources/img/icons_shelf/orange/auto_tangent_shelf.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem22;
+
+    menuItem
+        -label "Step Tangent" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "python(\"from animBot._api.core import CORE as ANIMBOT_CORE; ANIMBOT_CORE.trigger.tangents_stepTangent();\");" 
+        -optionBox 0
+        -header 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "N" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "/Users/alexandercuenin/Library/Preferences/Autodesk/maya/scripts/animBot/_resources/img/icons_shelf/orange/step_tangent_shelf.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem23;
+
+    menuItem
+        -label "Flat Tangent" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "python(\"from animBot._api.core import CORE as ANIMBOT_CORE; ANIMBOT_CORE.trigger.tangents_flatTangent();\");" 
+        -optionBox 0
+        -header 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "NE" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "/Users/alexandercuenin/Library/Preferences/Autodesk/maya/scripts/animBot/_resources/img/icons_shelf/orange/flat_tangent_shelf.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem24;
+
+    menuItem
+        -label "Linear Tangent" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "from animBot._api.core import CORE as ANIMBOT_CORE; ANIMBOT_CORE.trigger.tangents_linearTangent();" 
+        -optionBox 0
+        -header 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "W" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "/Users/alexandercuenin/Library/Preferences/Autodesk/maya/scripts/animBot/_resources/img/icons_shelf/orange/linear_tangent_shelf.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "python" 
+        -longDivider 1
+        menuEditorMenuItem25;
+
+    menuItem
+        -label "Set Auto Global" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "python(\"from animBot._api.core import CORE as ANIMBOT_CORE; ANIMBOT_CORE.trigger.tangents_autoMayaGlobalTangent();\");" 
+        -optionBox 0
+        -header 0
+        -enable 1
+        -visible 1
+        -data 0
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "/Users/alexandercuenin/Library/Preferences/Autodesk/maya/scripts/animBot/_resources/img/icons_shelf/orange/auto_maya_global_tangent_shelf.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem20;
+
+    menuItem
+        -label "Set Step Global" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "python(\"from animBot._api.core import CORE as ANIMBOT_CORE; ANIMBOT_CORE.trigger.tangents_stepMayaGlobalTangent();\");" 
+        -optionBox 0
+        -header 0
+        -enable 1
+        -visible 1
+        -data 0
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "/Users/alexandercuenin/Library/Preferences/Autodesk/maya/scripts/animBot/_resources/img/icons_shelf/orange/step_maya_global_tangent_shelf.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem21;
+
+    menuItem
+        -label "Set Flat Global" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "python(\"from animBot._api.core import CORE as ANIMBOT_CORE; ANIMBOT_CORE.trigger.tangents_flatMayaGlobalTangent();\");" 
+        -optionBox 0
+        -header 0
+        -enable 1
+        -visible 1
+        -data 0
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "/Users/alexandercuenin/Library/Preferences/Autodesk/maya/scripts/animBot/_resources/img/icons_shelf/orange/flat_maya_global_tangent_shelf.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem27;
+
+    menuItem
+        -label "Smart Euler Filter" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "python(\"from animBot._api.core import CORE as ANIMBOT_CORE; ANIMBOT_CORE.trigger.animCurveExtraTools_applySmartEulerFilter();\");" 
+        -optionBox 0
+        -header 0
+        -enable 1
+        -visible 1
+        -data 0
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "/Users/alexandercuenin/Library/Preferences/Autodesk/maya/scripts/animBot/_resources/img/icons_shelf/blue/apply_smart_euler_filter_shelf.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem16;
+
+    menuItem
+        -label "Redundant Keys" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "python(\"from animBot._api.core import CORE as ANIMBOT_CORE; ANIMBOT_CORE.trigger.animCurveExtraTools_removeRedundantKeys();\");" 
+        -optionBox 0
+        -header 0
+        -enable 1
+        -visible 1
+        -data 0
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "/Users/alexandercuenin/Library/Preferences/Autodesk/maya/scripts/animBot/_resources/img/icons_shelf/blue/remove_redundant_keys_shelf.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem17;
+
+    menuItem
+        -label "Static Anim Curves" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "python(\"from animBot._api.core import CORE as ANIMBOT_CORE; ANIMBOT_CORE.trigger.animCurveExtraTools_removeStaticAnimCurves();\");" 
+        -optionBox 0
+        -header 0
+        -enable 1
+        -visible 1
+        -data 0
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "/Users/alexandercuenin/Library/Preferences/Autodesk/maya/scripts/animBot/_resources/img/icons_shelf/blue/remove_static_anim_curves_shelf.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem18;
+
+    menuItem
+        -label "Share Key Times" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "python(\"from animBot._api.core import CORE as ANIMBOT_CORE; ANIMBOT_CORE.trigger.bakingTools_shareKeyTimes();\");" 
+        -optionBox 0
+        -header 0
+        -enable 1
+        -visible 1
+        -data 0
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "/Users/alexandercuenin/Library/Preferences/Autodesk/maya/scripts/animBot/_resources/img/icons_shelf/green/share_key_times_shelf.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem26;
+
+    menuItem
+        -label "Flip Curve" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "from animBot._api.core import CORE as ANIMBOT_CORE; ANIMBOT_CORE.trigger.keySlider_scaleFromAverage();" 
+        -optionBox 0
+        -header 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "S" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "/Users/alexandercuenin/Library/Preferences/Autodesk/maya/scripts/animBot/_resources/img/icons_shelf/green/sa_shelf.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 0
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem1;
+
+    menuItem
+        -label "Flip Left" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "from animBot._api.core import CORE as ANIMBOT_CORE; ANIMBOT_CORE.trigger.keySlider_scaleFromNeighborLeft_neg100();" 
+        -optionBox 0
+        -header 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "SW" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "/Users/alexandercuenin/Library/Preferences/Autodesk/maya/scripts/animBot/_resources/img/icons_shelf/green/green_dot_f_shelf.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 0
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem2;
+
+    menuItem
+        -label "Flip Right" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "from animBot._api.core import CORE as ANIMBOT_CORE; ANIMBOT_CORE.trigger.keySlider_scaleFromNeighborRight_neg100();" 
+        -optionBox 0
+        -header 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "SE" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "/Users/alexandercuenin/Library/Preferences/Autodesk/maya/scripts/animBot/_resources/img/icons_shelf/green/green_dot_f_shelf.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 0
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem3;
+
+setParent -m ..;
+

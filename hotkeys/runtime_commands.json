@@ -1,0 +1,260 @@
+{
+  "FlowRetopoJobCanceled": {
+    "annotation": "Flow Retopo job was canceled",
+    "category": "FlowRetopo.Flow Retopo Job",
+    "command": "print(\"# Flow Retopology Job was canceled\\n\")",
+    "commandLanguage": "mel"
+  },
+  "FlowRetopoJobFailure": {
+    "annotation": "Flow Retopo job did not complete successfully",
+    "category": "FlowRetopo.Flow Retopo Job",
+    "command": "print(\"# Flow Retopology Job did not complete successfully\\n\")",
+    "commandLanguage": "mel"
+  },
+  "FlowRetopoJobSuccess": {
+    "annotation": "Flow Retopo job completed successfully",
+    "category": "FlowRetopo.Flow Retopo Job",
+    "command": "print(\"# Flow Retopology Job completed successfully\\n\")",
+    "commandLanguage": "mel"
+  },
+  "FlowRetopoMonthlyScratchStorageLimitReached": {
+    "annotation": "Flow Retopology monthly scratch space limit has been reached",
+    "category": "FlowRetopo.Flow Retopo Job",
+    "command": "print(\"# Flow Retopology monthly scratch space limit has been reached\\n\")",
+    "commandLanguage": "mel"
+  },
+  "FlowRetopoMonthlySubmissionLimitReached": {
+    "annotation": "Flow Retopology monthly job submission limit has been reached",
+    "category": "FlowRetopo.Flow Retopo Job",
+    "command": "print(\"# Flow Retopology monthly job submission limit has been reached\\n\")",
+    "commandLanguage": "mel"
+  },
+  "FlowRetopoSubmitJob": {
+    "annotation": "Flow Retopo job submitted notification",
+    "category": "FlowRetopo.Flow Retopo",
+    "command": "print(\"# Starting Flow Retopology Job Submission...\\n\")",
+    "commandLanguage": "mel"
+  },
+  "FlowWedgingSubmitJobSucceeded": {
+    "annotation": "Flow Wedging Job submitted to farm successfully",
+    "category": "FlowWedging.Flow Wedging Job",
+    "command": "print(\"# Flow Wedging Job submitted successfully\\n\")",
+    "commandLanguage": "mel"
+  },
+  "SliceCurves": {
+    "annotation": "GE sets key at current frame",
+    "category": "Custom Scripts",
+    "command": "# ackSliceCurves.py\nfrom maya import cmds\n\ndef ackSliceCurves():\n    \"\"\"\n    Set key at current frame for selected spline(s) or selected keys.\n    - If keys are selected in the Graph Editor: keys the curves those keys belong to.\n    - If no keys selected: keys whatever is selected in the Graph Editor / scene.\n    Works for multiple selected splines/curves.\n    \"\"\"\n    t = cmds.currentTime(query=True)\n\n    # 1) If there are selected keys, get their curves\n    sel_curves = cmds.keyframe(query=True, selected=True, name=True) or []\n    if sel_curves:\n        try:\n            cmds.setKeyframe(sel_curves, time=t, insert=True)\n        except Exception as e:\n            cmds.warning(\"Failed to set keyframes on selected curves: {}\".format(e))\n        return\n\n    # 2) No selected keys — try to expand graph editor selection\n    # Common Graph Editor connection name in Maya UI:\n    graph_conn = None\n    graph_editor_ui = \"graphEditor1GraphEd\"\n    if cmds.objExists(graph_editor_ui):\n        try:\n            graph_conn = cmds.editor(graph_editor_ui, query=True, mainListConnection=True)\n        except Exception:\n            graph_conn = None\n\n    plugs_to_key = []\n    if graph_conn and cmds.objExists(graph_conn):\n        plugs_to_key = cmds.expandSelectionConnectionAsArray(graph_conn) or []\n\n    # 3) Fallback: use current object selection (key their keyable attrs)\n    if not plugs_to_key:\n        sel_objs = cmds.ls(selection=True) or []\n        for o in sel_objs:\n            # collect keyable attributes\n            for a in cmds.listAttr(o, keyable=True) or []:\n                plugs_to_key.append(\"{}.{}\".format(o, a))\n\n    # dedupe and ensure target exists\n    plugs_to_key = list(dict.fromkeys([p for p in plugs_to_key if p and cmds.objExists(p.split('.')[0])]))\n\n    if not plugs_to_key:\n        cmds.warning(\"No selectable spline/attribute found to key. Select curve(s) in the Graph Editor or attributes in Channel Box.\")\n        return\n\n    try:\n        cmds.setKeyframe(plugs_to_key, time=t, insert=True)\n    except Exception as e:\n        cmds.error(\"Failed to set keyframes: {}\".format(e))\n\n\n# If running the script directly in the Script Editor:\nif __name__ == \"__main__\":\n    ackSliceCurves()",
+    "commandLanguage": "python"
+  },
+  "animBot_resetXforms_MM_Press": {
+    "annotation": "animBot_resetXforms_MM (Press)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }\npopupMenu -button 1 -ctl false -alt false -sh true -allowOptionBoxes true -parent `findPanelPopupParent` -mm 1 tempMM; \nsource \"menu_animBot_resetXforms_MM\";\n",
+    "commandLanguage": "mel"
+  },
+  "animBot_resetXforms_MM_Release": {
+    "annotation": "animBot_resetXforms_MM (Release)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }",
+    "commandLanguage": "mel"
+  },
+  "animbot_bakeKeys_MM_Press": {
+    "annotation": "animbot_bakeKeys_MM (Press)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }\npopupMenu -button 1 -ctl false -alt false -sh true -allowOptionBoxes true -parent `findPanelPopupParent` -mm 1 tempMM; \nsource \"menu_animbot_bakeKeys_MM\";\n",
+    "commandLanguage": "mel"
+  },
+  "animbot_bakeKeys_MM_Release": {
+    "annotation": "animbot_bakeKeys_MM (Release)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }",
+    "commandLanguage": "mel"
+  },
+  "animbot_copyPaste_MM_Press": {
+    "annotation": "animbot_copyPaste_MM (Press)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }\npopupMenu -button 1 -ctl false -alt false -sh true -allowOptionBoxes true -parent `findPanelPopupParent` -mm 1 tempMM; \nsource \"menu_animbot_copyPaste_MM\";\n",
+    "commandLanguage": "mel"
+  },
+  "animbot_copyPaste_MM_Release": {
+    "annotation": "animbot_copyPaste_MM (Release)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }",
+    "commandLanguage": "mel"
+  },
+  "animbot_curveTangents_MM_Press": {
+    "annotation": "animbot_curveTangents_MM (Press)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }\npopupMenu -button 1 -ctl false -alt false -sh true -allowOptionBoxes true -parent `findPanelPopupParent` -mm 1 tempMM; \nsource \"menu_animbot_curveTangents_MM\";\n",
+    "commandLanguage": "mel"
+  },
+  "animbot_curveTangents_MM_Release": {
+    "annotation": "animbot_curveTangents_MM (Release)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }",
+    "commandLanguage": "mel"
+  },
+  "animbot_mirror_MM_Press": {
+    "annotation": "animbot_mirror_MM (Press)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }\npopupMenu -button 1 -ctl false -alt false -allowOptionBoxes true -parent `findPanelPopupParent` -mm 1 tempMM;\nsource \"menu_animbot_mirror_MM\";",
+    "commandLanguage": "mel"
+  },
+  "animbot_mirror_MM_Release": {
+    "annotation": "animbot_mirror_MM (Release)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }",
+    "commandLanguage": "mel"
+  },
+  "animbot_motionTrails_MM_Press": {
+    "annotation": "animbot_motionTrails_MM (Press)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }\npopupMenu -button 1 -ctl false -alt false -sh true -allowOptionBoxes true -parent `findPanelPopupParent` -mm 1 tempMM; \nsource \"menu_animbot_motionTrails_MM\";\n",
+    "commandLanguage": "mel"
+  },
+  "animbot_motionTrails_MM_Release": {
+    "annotation": "animbot_motionTrails_MM (Release)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }",
+    "commandLanguage": "mel"
+  },
+  "animbot_playback_MM_Press": {
+    "annotation": "animbot_playback_MM (Press)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }\npopupMenu -button 1 -ctl false -alt false -sh true -allowOptionBoxes true -parent `findPanelPopupParent` -mm 1 tempMM; \nsource \"menu_animbot_playback_MM\";\n",
+    "commandLanguage": "mel"
+  },
+  "animbot_playback_MM_Release": {
+    "annotation": "animbot_playback_MM (Release)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }",
+    "commandLanguage": "mel"
+  },
+  "animbot_selectSets_MM_Press": {
+    "annotation": "animbot_selectSets_MM (Press)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }\npopupMenu -button 1 -ctl false -alt false -sh true -allowOptionBoxes true -parent `findPanelPopupParent` -mm 1 tempMM; \nsource \"menu_animbot_selectSets_MM\";\n",
+    "commandLanguage": "mel"
+  },
+  "animbot_selectSets_MM_Release": {
+    "annotation": "animbot_selectSets_MM (Release)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }",
+    "commandLanguage": "mel"
+  },
+  "animbot_tempPivot_MM_Press": {
+    "annotation": "animbot_tempPivot_MM (Press)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }\npopupMenu -button 1 -ctl false -alt false -sh true -allowOptionBoxes true -parent `findPanelPopupParent` -mm 1 tempMM; \nsource \"menu_animbot_tempPivot_MM\";\n",
+    "commandLanguage": "mel"
+  },
+  "animbot_tempPivot_MM_Release": {
+    "annotation": "animbot_tempPivot_MM (Release)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }",
+    "commandLanguage": "mel"
+  },
+  "animbot_timeBookmarks_MM_Press": {
+    "annotation": "animbot_timeBookmarks_MM (Press)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }\npopupMenu -button 1 -ctl false -alt false -sh true -allowOptionBoxes true -parent `findPanelPopupParent` -mm 1 tempMM; \nsource \"menu_animbot_timeBookmarks_MM\";\n",
+    "commandLanguage": "mel"
+  },
+  "animbot_timeBookmarks_MM_Release": {
+    "annotation": "animbot_timeBookmarks_MM (Release)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }",
+    "commandLanguage": "mel"
+  },
+  "animbot_visibility_MM_Press": {
+    "annotation": "animbot_visibility_MM (Press)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }\npopupMenu -button 1 -ctl false -alt false -allowOptionBoxes true -parent `findPanelPopupParent` -mm 1 tempMM;\nsource \"menu_animbot_visibility_MM\";",
+    "commandLanguage": "mel"
+  },
+  "animbot_visibility_MM_Release": {
+    "annotation": "animbot_visibility_MM (Release)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }",
+    "commandLanguage": "mel"
+  },
+  "bluePencil_MM_Press": {
+    "annotation": "bluePencil_MM (Press)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }\npopupMenu -button 1 -ctl false -alt false -allowOptionBoxes true -parent `findPanelPopupParent` -mm 1 tempMM;\nsource \"menu_bluePencil_MM\";",
+    "commandLanguage": "mel"
+  },
+  "bluePencil_MM_Release": {
+    "annotation": "bluePencil_MM (Release)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }",
+    "commandLanguage": "mel"
+  },
+  "cameras_MM_Press": {
+    "annotation": "cameras_MM (Press)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }\npopupMenu -button 1 -ctl false -alt false -sh true -allowOptionBoxes true -parent `findPanelPopupParent` -mm 1 tempMM; \nsource \"menu_cameras_MM\";\n",
+    "commandLanguage": "mel"
+  },
+  "cameras_MM_Release": {
+    "annotation": "cameras_MM (Release)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }",
+    "commandLanguage": "mel"
+  },
+  "customkeys": {
+    "annotation": "sets keys to custom in graph editor",
+    "category": "Custom Scripts.Graph Editor",
+    "command": "import maya.cmds as cmds\n\ndef stretch_tangents(delta=0.0001):\n    selected_objs = cmds.ls(selection=True)\n    \n    if not selected_objs:\n        cmds.warning(\"Select an animated object with keyframes.\")\n        return\n    \n    for obj in selected_objs:\n        anim_curves = cmds.listConnections(obj, type=\"animCurve\") or []\n\n        for curve in anim_curves:\n            key_times = cmds.keyframe(curve, query=True, timeChange=True)\n            if not key_times:\n                continue\n            \n            for time in key_times:\n                # Make sure weighting is enabled\n                cmds.keyTangent(curve, edit=True, time=(time,), weightedTangents=True)\n\n                # Get current weights\n                in_w = cmds.keyTangent(curve, q=True, time=(time,), inWeight=True)[0]\n                out_w = cmds.keyTangent(curve, q=True, time=(time,), outWeight=True)[0]\n\n                # Apply tiny stretch to tangent lengths\n                cmds.keyTangent(\n                    curve,\n                    edit=True,\n                    time=(time,),\n                    inWeight=in_w + delta,\n                    outWeight=out_w + delta\n                )\n\n    cmds.inViewMessage(amg=\"Keys set to Custom!\", pos='topCenter', fade=True)\n\n# Default run: extremely subtle stretch\nstretch_tangents(0.001)\n",
+    "commandLanguage": "python"
+  },
+  "panelLayout_MM_Press": {
+    "annotation": "panelLayout_MM (Press)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }\npopupMenu -button 1 -ctl false -alt false -sh true -allowOptionBoxes true -parent `findPanelPopupParent` -mm 1 tempMM; \nsource \"menu_panelLayout_MM\";\n",
+    "commandLanguage": "mel"
+  },
+  "panelLayout_MM_Release": {
+    "annotation": "panelLayout_MM (Release)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }",
+    "commandLanguage": "mel"
+  },
+  "quickFavorites_MM_Press": {
+    "annotation": "quickFavorites_MM (Press)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }\npopupMenu -button 1 -ctl false -alt false -allowOptionBoxes true -parent `findPanelPopupParent` -mm 1 tempMM;\nsource \"menu_quickFavorites_MM\";",
+    "commandLanguage": "mel"
+  },
+  "quickFavorites_MM_Release": {
+    "annotation": "quickFavorites_MM (Release)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }",
+    "commandLanguage": "mel"
+  },
+  "rigging_MM_Press": {
+    "annotation": "rigging_MM (Press)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }\npopupMenu -button 1 -ctl false -alt false -sh true -allowOptionBoxes true -parent `findPanelPopupParent` -mm 1 tempMM; \nsource \"menu_rigging_MM\";\n",
+    "commandLanguage": "mel"
+  },
+  "rigging_MM_Release": {
+    "annotation": "rigging_MM (Release)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }",
+    "commandLanguage": "mel"
+  },
+  "showHide_MM_Press": {
+    "annotation": "showHide_MM (Press)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }\npopupMenu -button 1 -ctl false -alt false -allowOptionBoxes true -parent `findPanelPopupParent` -mm 1 tempMM;\nsource \"menu_showHide_MM\";",
+    "commandLanguage": "mel"
+  },
+  "showHide_MM_Release": {
+    "annotation": "showHide_MM (Release)",
+    "category": "Other items.User Marking Menus",
+    "command": "if (`popupMenu -exists tempMM`) { deleteUI tempMM; }",
+    "commandLanguage": "mel"
+  }
+}
