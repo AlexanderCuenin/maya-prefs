@@ -227,7 +227,11 @@ try:
     b = Maya(os.path.join(tmp, "B"), False)
     use(b)
     ms.startup()
-    assert len(b.deferred) == 2  # settings pass + menu
+    assert len(b.deferred) == 1 and not os.path.isdir(ms.repo_cache())  # never pulled: menu only
+    b.deferred = []
+    ms.fetch()   # first Pull from the panel (here: just the download)
+    ms.startup()
+    assert len(b.deferred) == 2  # menu + settings pass
     for fn in b.deferred: fn()
     assert b.ov["timeSliderTickSize"] == 3 and b.ov["graphEditorCurveColor"] == [1, 2, 3]
     assert b.unit == "ntsc" and b.tangent == ["spline", "stepped"] and b.ws == "MyAnim"
@@ -319,8 +323,7 @@ try:
     before_ws, before_unit = c.ws, c.unit
     ms.set_machine_choices(dict((k, k == "marking_menus") for k, _l in ms.CATEGORY_LABELS))
     assert ms.machine_choices()["marking_menus"] and not ms.machine_choices()["shelves"]
-    ms.startup()
-    for fn in c.deferred: fn()
+    ms.sync(prompt_restart=False)   # first Pull from the panel
     assert os.listdir(os.path.join(c.prefs, "markingMenus"))
     assert not os.path.isdir(os.path.join(c.prefs, "shelves")) or not os.listdir(os.path.join(c.prefs, "shelves"))
     assert "timeSliderTickSize" not in c.ov and c.ws == before_ws and c.unit == before_unit
@@ -360,8 +363,7 @@ try:
     use(d)
     ms.set_source_folder(drive)
     gh.online = False                        # GitHub must never be needed
-    ms.startup()
-    for fn in d.deferred: fn()
+    ms.sync(prompt_restart=False)   # first Pull from the panel
     assert "menu_PoseTools.mel" in os.listdir(os.path.join(d.prefs, "markingMenus"))
     assert d.ov["timeSliderTickSize"] == 6
     open(os.path.join(drive, "marking_menus", "menu_FromDrive.mel"), "w").write("// usb")
@@ -408,6 +410,34 @@ try:
     ms.sync()
     assert e.hkcur == "cuenin" and e.keys[("cuenin", "z", False, False, False, "press")] == "cuenin_BreakTangentsNameCommand"
     assert e.namecmds["cuenin_UnifyTangentsNameCommand"] == "UnifyTangents" and "UnifyTangents" not in e.rtc
+
+    # 18. Local file: export ticked prefs to a .zip, import it on a computer
+    #     that never touches GitHub
+    use(a)
+    zpath = os.path.join(tmp, "out", "prefs.zip")
+    ms.export_zip(zpath, only={"marking_menus": True, "hotkeys": True, "settings": True})
+    import zipfile
+    names = zipfile.ZipFile(zpath).namelist()
+    assert "marking_menus/menu_AnimTools.mel" in names and not any(n.startswith("shelves/") for n in names)
+    assert "colors.json" not in names and "prefs.json" in names
+    f = Maya(os.path.join(tmp, "F"), False)
+    use(f)
+    gh.online = False
+    f.answer = "Later"
+    changes = ms.import_zip(zpath, only={"marking_menus": True, "hotkeys": True, "settings": True,
+                                         "colors": True, "shelves": True})
+    assert changes and os.path.isfile(os.path.join(f.prefs, "markingMenus", "menu_AnimTools.mel"))
+    assert not os.listdir(os.path.join(f.prefs, "shelves"))           # not in the zip
+    assert f.hkcur == a.hkcur and f.ov["timeSliderTickSize"] == a.ov["timeSliderTickSize"]
+    assert f.rgb["graphEditorBackground"] == [0.2, 0.2, 0.2]          # colors not exported
+    assert not os.path.isfile(ms._local_state_path()) and not os.path.isdir(ms.repo_cache())
+    ms.import_zip(zpath, only={"marking_menus": False, "settings": True}, prompt_restart=False)
+    try:
+        bad = os.path.join(tmp, "bad.zip")
+        zipfile.ZipFile(bad, "w").writestr("../evil.txt", "x")
+        ms.import_zip(bad); raise AssertionError("unsafe zip accepted")
+    except ValueError:
+        pass
 
     # 11. No token -> push refuses politely
     gh.online = True

@@ -1,16 +1,7 @@
 """
-Drag and drop this file into a Maya viewport to set Maya up from GitHub
-or from a copy of this repo on a flash drive.
-
-This one file is all you need on a new machine. It:
-  1. asks whether this computer syncs from GitHub or from the folder this
-     file sits in (a copy of the repo on a flash drive, for no internet),
-     and for your GitHub token if it's GitHub (optional, only to push),
-  2. gets the sync tool (tools/maya_sync.py) from GitHub or that folder into
-     ~/maya/scripts, shared by every Maya version,
-  3. makes Maya sync on every startup and adds a "Prefs Sync" shelf button,
-  4. asks what this computer should sync (marking menus, shelves, workspaces,
-     hotkeys, ...), then pulls those.
+Drag and drop this file into a Maya viewport. It installs the Prefs Sync
+panel (shelf button + "Prefs Sync" menu) and opens it. From the panel you
+tick what to sync, then import/export a .zip or pull/push with GitHub.
 """
 import os
 import shutil
@@ -111,76 +102,42 @@ def onMayaDroppedPythonFile(*_args):
         if not os.path.isdir(d):
             os.makedirs(d)
 
-    # GitHub, or a copy of this repo in a folder (flash drive, shared drive)
-    # for computers that can't reach the internet.
+    # The tool from GitHub, or the copy next to this file (no internet)
     here = os.path.dirname(os.path.abspath(__file__))
     local_tool = os.path.join(here, "tools", "maya_sync.py")
-    buttons = ["GitHub", "This folder", "Cancel"] if os.path.isfile(local_tool) else ["GitHub", "Cancel"]
-    answer = cmds.confirmDialog(
-        title="Maya Prefs Sync",
-        message="Where should this computer get your prefs?\n\n"
-                "GitHub: needs internet. Push works.\n"
-                "This folder: the copy next to install.py\n  (%s)\n"
-                "  For computers with no internet. Push is off." % here,
-        button=buttons, defaultButton="GitHub", cancelButton="Cancel", dismissString="Cancel")
-    if answer == "Cancel":
-        return
-    folder = here if answer == "This folder" else None
-
     target = os.path.join(scripts, "maya_sync.py")
-    if folder:
-        shutil.copyfile(local_tool, target)
-    else:
-        token_file = os.path.join(sync_dir, "token.txt")
-        token = open(token_file).read().strip() if os.path.isfile(token_file) else ""
-        if not token:
-            res = cmds.promptDialog(
-                title="Maya Prefs Sync",
-                message="GitHub token for pushing from Maya (optional, you can add it later).\n"
-                        "It is saved only on this computer, in\n" + token_file,
-                button=["Save", "Skip"], defaultButton="Save", cancelButton="Skip", dismissString="Skip")
-            token = cmds.promptDialog(q=True, text=True).strip() if res == "Save" else ""
-            if token:
-                with open(token_file, "w") as fh:
-                    fh.write(token)
-        try:
-            data = _download_tool(token)
-            with open(target, "wb") as fh:
-                fh.write(data)
-        except Exception as exc:
-            if os.path.isfile(local_tool):
-                shutil.copyfile(local_tool, target)
-                print("Could not download the sync tool (%s); used the copy next to install.py" % exc)
-            elif not os.path.isfile(target):
-                cmds.confirmDialog(title="Maya Prefs Sync", button=["OK"], message=(
-                    "Could not download the sync tool from GitHub:\n%s\n\n"
-                    "Check your internet connection, or put install.py in a full copy of the "
-                    "repo (flash drive) and pick 'This folder'." % exc))
-                return
+    token_file = os.path.join(sync_dir, "token.txt")
+    token = open(token_file).read().strip() if os.path.isfile(token_file) else ""
+    offline = False
+    try:
+        data = _download_tool(token)
+        with open(target, "wb") as fh:
+            fh.write(data)
+    except Exception as exc:
+        if os.path.isfile(local_tool):
+            shutil.copyfile(local_tool, target)
+            offline = True
+            print("Could not reach GitHub (%s); used the copy next to install.py" % exc)
+        elif not os.path.isfile(target):
+            cmds.confirmDialog(title="Maya Prefs Sync", button=["OK"], message=(
+                "Could not download the sync tool from GitHub:\n%s\n\n"
+                "Check your internet connection, or run install.py from a full copy "
+                "of the repo (flash drive)." % exc))
+            return
 
-    import sys
     sys.modules.pop("maya_sync", None)
     import maya_sync
-
-    # Let this computer pick what it takes (e.g. only marking menus at work).
-    # Asked before the startup hook goes in, so Cancel leaves Maya untouched.
-    if hasattr(maya_sync, "choose") and not os.path.isfile(maya_sync.machine_config_path()):
-        if not maya_sync.choose(pull_after=False):
-            print("Maya Prefs Sync: install cancelled, nothing was changed.")
-            return
-    if hasattr(maya_sync, "set_source_folder"):
-        maya_sync.set_source_folder(folder)
+    if offline and not maya_sync.source_folder() and maya_sync.is_repo_folder(here):
+        maya_sync.set_source_folder(here)  # no internet: pull from this copy
 
     setup = _user_setup_path(scripts)
     text = open(setup).read() if os.path.isfile(setup) else ""
     if BLOCK_START not in text:
         with open(setup, "a") as fh:
             fh.write(("\n" if text and not text.endswith("\n") else "") + BLOCK)
-
-    maya_sync.sync(prompt_restart=False)  # then pull; restart is offered at the end
     maya_sync.add_menu()
 
-    # Shelf button, unless one of the synced shelves already has it
+    # Shelf button, unless a shelf already has it
     top = mel.eval("$_ms_tmp = $gShelfTopLevel")
     have = False
     for sh in cmds.tabLayout(top, q=True, childArray=True) or []:
@@ -188,20 +145,11 @@ def onMayaDroppedPythonFile(*_args):
             if cmds.objectTypeUI(b) == "shelfButton" and \
                     cmds.shelfButton(b, q=True, label=True) == "Prefs Sync":
                 have = True
-    shelf = cmds.tabLayout(top, q=True, selectTab=True)
     if not have:
-        cmds.shelfButton(parent=shelf, label="Prefs Sync", imageOverlayLabel="Sync",
-                         image1="refresh.png", sourceType="python",
-                         annotation="Pull prefs from GitHub, check them, or push your changes",
+        cmds.shelfButton(parent=cmds.tabLayout(top, q=True, selectTab=True), label="Prefs Sync",
+                         imageOverlayLabel="Sync", image1="refresh.png", sourceType="python",
+                         annotation="Import, export, pull or push your prefs",
                          command="import maya_sync\nmaya_sync.show()")
         mel.eval("saveAllShelves $gShelfTopLevel")
+    print("Maya Prefs Sync installed (startup hook: %s)" % setup)
     maya_sync.show()
-    done = ("Installed.\n\nMaya now syncs with %s every time it starts.\n"
-            "Pull, check and push from the 'Prefs Sync' menu or shelf button.%s\n\n"
-            "Startup hook: %s" % (maya_sync.REPO,
-                                  "" if have else "\nThe new shelf button stays if you push once.",
-                                  setup))
-    if hasattr(maya_sync, "ask_restart"):
-        maya_sync.ask_restart(done)
-    else:
-        cmds.confirmDialog(title="Maya Prefs Sync", button=["OK"], message=done)
