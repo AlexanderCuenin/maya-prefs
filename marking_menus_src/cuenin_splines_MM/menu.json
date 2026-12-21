@@ -64,8 +64,20 @@
       "divider": true
     },
     {
+      "label": "Select Left Tangent",
+      "script": "select_left_tangent.mel"
+    },
+    {
+      "label": "Select Right Tangent",
+      "script": "select_right_tangent.mel"
+    },
+    {
+      "label": "separator",
+      "divider": true
+    },
+    {
       "label": "Splice Keys",
-      "script": "splice_keys.py"
+      "script": "splice_keys.mel"
     },
     {
       "label": "Flop Keys",
