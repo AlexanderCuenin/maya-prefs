@@ -1,0 +1,14 @@
+{
+string $c[] = `keyframe -q -sl -n`;
+if (!size($c)) $c = `keyframe -q -n`;
+string $r[];
+string $p[];
+if (size($c)) $p = `listConnections -p 1 -s 0 -d 1 $c`;
+for ($x in $p)
+    if (gmatch($x, "*.rotate[XYZ]")) {
+        string $n = plugNode($x);
+        $r = stringArrayCatenate($r, `listConnections -s 1 -d 0 -type animCurve ($n + ".rx") ($n + ".ry") ($n + ".rz")`);
+    }
+$r = stringArrayRemoveDuplicates($r);
+if (size($r)) filterCurve -f euler $r;
+}

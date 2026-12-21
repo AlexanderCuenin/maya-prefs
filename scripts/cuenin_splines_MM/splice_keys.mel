@@ -1,87 +1,17 @@
-// Splice Keys
-// Adds a key at the current frame on the curves you're working on, without
-// changing the curve's shape. Like holding I in the Graph Editor, but in one go
-// at the time slider's position.
-//
-// Which curves get a key:
-//   1. curves that have selected keys in the Graph Editor, or else
-//   2. curves highlighted in the Graph Editor's channel list, or else
-//   3. every animated channel on the selected objects.
-// Curves that already have a key on this frame are left alone.
-// The new keys end up selected, and one Ctrl+Z undoes the whole thing.
-global proc spliceKeys() {
-    float $t = `currentTime -q`;
-    string $curves[] = {};
-    string $source = "";
-
-    // 1. Check curves with selected keys
-    $curves = `keyframe -q -selected -name`;
-    if (size($curves) > 0) {
-        $source = "curves with selected keys";
-    } else {
-        // 2. Check highlighted Graph Editor channels
-        if (`selectionConnection -exists "graphEditor1FromOutliner"`) {
-            string $channels[] = `selectionConnection -q -object "graphEditor1FromOutliner"`;
-            if (size($channels) > 0) {
-                $curves = `keyframe -q -name $channels`;
-                if (size($curves) > 0) {
-                    $source = "highlighted Graph Editor channels";
-                }
-            }
-        }
-        // 3. Fallback to animated channels on the object selection
-        if (size($curves) == 0) {
-            string $sel[] = `ls -selection`;
-            if (size($sel) > 0) {
-                $curves = `keyframe -q -name $sel`;
-            }
-            $source = "animated channels on the selection";
-        }
-    }
-
-    // Deduplicate and sort
-    $curves = stringArrayRemoveDuplicates($curves);
-    $curves = `sort $curves`;
-
-    if (size($curves) == 0) {
-        warning "Splice Keys: select keys, curves or animated objects first.";
-        return;
-    }
-
-    string $added[] = {};
-    int $skipped = 0;
-
-    // MEL has no try/finally, so nothing between open and close may throw:
-    // an error here would leave the undo chunk open and break Ctrl+Z.
-    // Every setKeyframe is wrapped in catchQuiet for that reason.
-    undoInfo -openChunk -chunkName "spliceKeys";
-    for ($crv in $curves) {
-        if (`keyframe -q -time ($t + ":" + $t) -keyframeCount $crv` > 0) {
-            $skipped++;
-            continue;
-        }
-        if (catchQuiet(`setKeyframe -insert -time $t $crv`)) {
-            // fall back to keying the channel the curve drives
-            string $plugs[] = `listConnections -plugs true -source false -destination true ($crv + ".output")`;
-            if (size($plugs) == 0) {
-                continue;
-            }
-            if (catchQuiet(`setKeyframe -insert -time $t $plugs[0]`)) {
-                continue;
-            }
-        }
-        $added[size($added)] = $crv;
-    }
-
-    if (size($added) > 0) {
-        selectKey -clear;
-        for ($crv in $added) {
-            selectKey -add -keyframe -time ($t + ":" + $t) $crv;
-        }
-    }
-    undoInfo -closeChunk;
-
-    print ("Splice Keys: added " + size($added) + " key(s) at frame " + $t + " on " + $source + " (" + $skipped + " already had a key).\n");
+{
+float $t = `currentTime -q`;
+string $c[] = `keyframe -q -sl -n`;
+if (!size($c) && `selectionConnection -ex graphEditor1FromOutliner`) {
+    string $ch[] = `selectionConnection -q -obj graphEditor1FromOutliner`;
+    if (size($ch)) $c = `keyframe -q -n $ch`;
 }
-
-spliceKeys();
+if (!size($c)) $c = `keyframe -q -n`;
+string $p[];
+if (size($c)) $p = stringArrayRemoveDuplicates(`listConnections -p 1 -s 0 -d 1 $c`);
+if (size($p)) {
+    undoInfo -ock;
+    setKeyframe -i -t $t $p;
+    selectKey -k -t $t $p;
+    undoInfo -cck;
+}
+}

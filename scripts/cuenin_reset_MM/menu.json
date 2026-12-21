@@ -5,31 +5,31 @@
       "label": "Reset Translate",
       "position": "W",
       "bold": true,
-      "script": "reset_translate.py"
+      "script": "reset_translate.mel"
     },
     {
       "label": "Reset Rotate",
       "position": "E",
       "bold": true,
-      "script": "reset_rotate.py"
+      "script": "reset_rotate.mel"
     },
     {
       "label": "Reset Scale",
       "position": "S",
       "bold": true,
-      "script": "reset_scale.py"
+      "script": "reset_scale.mel"
     },
     {
       "label": "Reset All Xforms",
       "position": "N",
       "bold": true,
-      "script": "reset_all_xforms.py"
+      "script": "reset_all_xforms.mel"
     },
     {
       "label": "Reset Selected Channels",
       "position": "NE",
       "bold": true,
-      "script": "reset_selected_channels.py"
+      "script": "reset_selected_channels.mel"
     },
     {
       "label": "Clear Channel Box Selection",
@@ -40,7 +40,7 @@
     {
       "label": "Reset Pose",
       "bold": true,
-      "script": "reset_pose.py"
+      "script": "reset_pose.mel"
     },
     {
       "label": "Reset Pivot",

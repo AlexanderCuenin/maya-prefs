@@ -1,0 +1,8 @@
+{
+string $a[] = {"tx", "ty", "tz", "rx", "ry", "rz", "sx", "sy", "sz"};
+float $v[] = {0, 0, 0, 0, 0, 0, 1, 1, 1};
+undoInfo -ock;
+for ($o in `ls -sl -tr`)
+    for ($i = 0; $i < 9; $i++) catchQuiet(`setAttr ($o + "." + $a[$i]) $v[$i]`);
+undoInfo -cck;
+}

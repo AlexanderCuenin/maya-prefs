@@ -1,0 +1,11 @@
+{
+undoInfo -ock;
+for ($c in `keyframe -q -sl -n`) {
+    int $i[] = sort(`keyframe -q -sl -iv $c`);
+    int $a = max($i[0] - 1, 0);
+    float $vs[] = `keyframe -q -index $a -vc $c`;
+    float $v = $vs[0];
+    for ($k in $i) scaleKey -index $k -vs -1 -vp $v $c;
+}
+undoInfo -cck;
+}

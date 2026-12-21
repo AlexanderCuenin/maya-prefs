@@ -1,0 +1,7 @@
+{
+string $a[] = {"sx", "sy", "sz"};
+undoInfo -ock;
+for ($o in `ls -sl -tr`)
+    for ($x in $a) catchQuiet(`setAttr ($o + "." + $x) 1`);
+undoInfo -cck;
+}

@@ -1,0 +1,9 @@
+{
+undoInfo -ock;
+for ($o in `ls -sl`)
+    for ($x in `listAttr -k -u $o`) {
+        float $d[] = `attributeQuery -ld -n $o $x`;
+        if (size($d)) catchQuiet(`setAttr ($o + "." + $x) $d[0]`);
+    }
+undoInfo -cck;
+}

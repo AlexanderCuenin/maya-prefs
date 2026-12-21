@@ -1,0 +1,17 @@
+{
+string $c[] = `keyframe -q -sl -n`;
+int $sl = size($c);
+if (!$sl) $c = `keyframe -q -n`;
+undoInfo -ock;
+for ($x in stringArrayRemoveDuplicates($c)) {
+    float $t[] = `keyframe -q -tc $x`;
+    int $i[] = `keyframe -q -iv $x`;
+    if ($sl) {
+        $t = `keyframe -q -sl -tc $x`;
+        $i = `keyframe -q -sl -iv $x`;
+    }
+    for ($k = size($i) - 1; $k >= 0; $k--)
+        if (abs($t[$k] - floor($t[$k] + 0.5)) > 0.001) cutKey -cl -index $i[$k] $x;
+}
+undoInfo -cck;
+}

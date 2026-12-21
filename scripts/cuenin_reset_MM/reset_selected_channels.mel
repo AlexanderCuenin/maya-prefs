@@ -1,0 +1,22 @@
+{
+string $af[] = {"-sma", "-ssa", "-sha", "-soa"};
+string $of[] = {"-mol", "-sol", "-hol", "-ool"};
+string $o[];
+string $a[];
+for ($i = 0; $i < 4; $i++) {
+    string $attrs[] = eval("channelBox -q " + $af[$i] + " mainChannelBox");
+    string $objs[] = eval("channelBox -q " + $of[$i] + " mainChannelBox");
+    for ($n in $objs)
+        for ($x in $attrs)
+            if (`attributeQuery -ex -n $n $x`) { $o[size($o)] = $n; $a[size($a)] = $x; }
+}
+if (!size($o))
+    for ($n in `ls -sl`)
+        for ($x in `listAttr -k -u $n`) { $o[size($o)] = $n; $a[size($a)] = $x; }
+undoInfo -ock;
+for ($i = 0; $i < size($o); $i++) {
+    float $d[] = `attributeQuery -ld -n $o[$i] $a[$i]`;
+    if (size($d)) catchQuiet(`setAttr ($o[$i] + "." + $a[$i]) $d[0]`);
+}
+undoInfo -cck;
+}

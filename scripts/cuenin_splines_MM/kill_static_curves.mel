@@ -1,0 +1,11 @@
+{
+string $c[] = `keyframe -q -sl -n`;
+if (!size($c)) $c = `keyframe -q -n`;
+undoInfo -ock;
+for ($x in stringArrayRemoveDuplicates($c)) {
+    if (size(`listConnections -s 1 -d 0 ($x + ".input")`)) continue;
+    float $v[] = sort(`keyframe -q -vc $x`);
+    if ($v[size($v) - 1] - $v[0] < 0.00001) delete $x;
+}
+undoInfo -cck;
+}

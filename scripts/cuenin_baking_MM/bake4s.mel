@@ -1,0 +1,12 @@
+{
+string $c[] = `keyframe -q -sl -n`;
+float $t[] = sort(`keyframe -q -sl -tc`);
+if (!size($c)) {
+    $c = `keyframe -q -n`;
+    $t[0] = `playbackOptions -q -min`;
+    $t[1] = `playbackOptions -q -max`;
+}
+string $p[];
+if (size($c)) $p = `listConnections -p 1 -s 0 -d 1 $c`;
+if (size($p)) bakeResults -sampleBy 4 -time ($t[0] + ":" + $t[size($t) - 1]) -preserveOutsideKeys 1 -sparseAnimCurveBake 0 $p;
+}
