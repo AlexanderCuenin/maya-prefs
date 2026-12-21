@@ -409,6 +409,31 @@ try:
     ms.sync()
     assert e.hkcur == "cuenin" and e.keys[("cuenin", "z", False, False, False, "press")] == "cuenin_BreakNameCommand"
 
+    # 17. Work (no internet) saves to the flash drive, home uploads it to GitHub
+    drive = os.path.join(tmp, "usb", "maya-prefs-main")
+    shutil.copytree(gh._dir(gh.head), drive)
+    w = Maya(os.path.join(tmp, "W"), False)
+    use(w)
+    ms.set_source_folder(drive)
+    gh.online = False
+    ms.sync()
+    open(os.path.join(w.prefs, "workspaces", "office.json"), "w").write("{\"office\": 1}")
+    open(os.path.join(w.prefs, "shelves", "shelf_Work.mel"), "w").write("// office button")
+    saved = ms.push()
+    assert any("office.json" in c for c in saved) and any("shelf_Work" in c for c in saved), saved
+    assert os.path.isfile(os.path.join(drive, "workspaces", "office.json"))
+    assert os.path.isdir(os.path.join(drive, ms.BASE_DIR))
+    assert not gh.exists("workspaces/office.json")
+    assert ms.push(dry_run=True) == []          # nothing left to save
+    gh.online = True
+    gh.edit({"README.md": b"changed on GitHub meanwhile"})
+    use(b)
+    up = ms.upload_folder(drive)
+    assert gh.exists("workspaces/office.json") and gh.exists("shelves/shelf_Work.mel"), up
+    assert gh.read("README.md") == b"changed on GitHub meanwhile"   # GitHub's own change kept
+    assert not os.path.isdir(os.path.join(drive, ms.BASE_DIR))
+    assert ms.upload_folder(drive) == []      # already uploaded
+
     # 11. No token -> push refuses politely
     gh.online = True
     ms._token = lambda: ""

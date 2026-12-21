@@ -79,7 +79,7 @@ def onMayaDroppedPythonFile(*_args):
         message="Where should this computer get your prefs?\n\n"
                 "GitHub: needs internet. Push works.\n"
                 "This folder: the copy next to install.py\n  (%s)\n"
-                "  For computers with no internet. Push is off." % here,
+                "  For computers with no internet. Push saves into that folder." % here,
         button=buttons, defaultButton="GitHub", cancelButton="Cancel", dismissString="Cancel")
     if answer == "Cancel":
         return
