@@ -6,7 +6,8 @@ This one file is all you need on a new machine. It:
   2. downloads the sync tool (tools/maya_sync.py) from the repo into
      ~/maya/scripts, shared by every Maya version,
   3. makes Maya sync on every startup and adds a "Prefs Sync" shelf button,
-  4. pulls all your prefs from GitHub.
+  4. asks what this computer should sync (marking menus, shelves, workspaces,
+     hotkeys, ...), then pulls those from GitHub.
 """
 import os
 import shutil
@@ -95,16 +96,24 @@ def onMayaDroppedPythonFile(*_args):
                 "and drag install.py in again." % exc))
             return
 
+    import sys
+    sys.modules.pop("maya_sync", None)
+    import maya_sync
+
+    # Let this computer pick what it takes (e.g. only marking menus at work).
+    # Asked before the startup hook goes in, so Cancel leaves Maya untouched.
+    if hasattr(maya_sync, "choose") and not os.path.isfile(maya_sync.machine_config_path()):
+        if not maya_sync.choose(pull_after=False):
+            print("Maya Prefs Sync: install cancelled, nothing was changed.")
+            return
+
     setup = _user_setup_path(scripts)
     text = open(setup).read() if os.path.isfile(setup) else ""
     if BLOCK_START not in text:
         with open(setup, "a") as fh:
             fh.write(("\n" if text and not text.endswith("\n") else "") + BLOCK)
 
-    import sys
-    sys.modules.pop("maya_sync", None)
-    import maya_sync
-    maya_sync.sync()  # pull everything first, shelves included
+    maya_sync.sync(prompt_restart=False)  # then pull; restart is offered at the end
     maya_sync.add_menu()
 
     # Shelf button, unless one of the synced shelves already has it
@@ -123,9 +132,12 @@ def onMayaDroppedPythonFile(*_args):
                          command="import maya_sync\nmaya_sync.show()")
         mel.eval("saveAllShelves $gShelfTopLevel")
     maya_sync.show()
-    cmds.confirmDialog(title="Maya Prefs Sync", button=["OK"], message=(
-        "Installed.\n\nMaya now syncs with %s every time it starts.\n"
-        "Pull, check and push from the 'Prefs Sync' menu or shelf button.%s\n\n"
-        "Startup hook: %s" % (maya_sync.REPO,
-                              "" if have else "\nThe new shelf button stays if you push once.",
-                              setup)))
+    done = ("Installed.\n\nMaya now syncs with %s every time it starts.\n"
+            "Pull, check and push from the 'Prefs Sync' menu or shelf button.%s\n\n"
+            "Startup hook: %s" % (maya_sync.REPO,
+                                  "" if have else "\nThe new shelf button stays if you push once.",
+                                  setup))
+    if hasattr(maya_sync, "ask_restart"):
+        maya_sync.ask_restart(done)
+    else:
+        cmds.confirmDialog(title="Maya Prefs Sync", button=["OK"], message=done)

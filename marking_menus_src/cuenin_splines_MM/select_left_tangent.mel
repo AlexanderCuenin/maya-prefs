@@ -1,0 +1,18 @@
+// Select Left Tangent
+// Graph Editor: swaps your key selection for the in (left) tangent handles of
+// those same keys, so you can drag or scale just that side.
+{
+    string $curves[] = `keyframe -q -name -sl`;
+    if (size($curves) == 0) {
+        warning "Select some keys in the Graph Editor first.";
+    } else {
+        string $cmd = "selectKey -clear; ";
+        for ($c in $curves) {
+            int $indices[] = `keyframe -q -iv -sl $c`;
+            for ($i in $indices) {
+                $cmd += "selectKey -add -index " + $i + " -inTangent " + $c + "; ";
+            }
+        }
+        eval($cmd);
+    }
+}
