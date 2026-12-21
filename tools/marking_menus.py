@@ -7,9 +7,8 @@ Each marking menu lives in ``scripts/<menu name>/``:
     <item>.py / .mel     the code each item runs, as a normal script file
 
 ``python tools/marking_menus.py build`` turns every source folder into the
-``marking_menus/<name>.mel`` file Maya reads (that's what gets synced; the sync
-names it menu_<name>.mel in Maya, as Maya requires).
-``python tools/marking_menus.py extract path/to/X.mel`` goes the other way,
+``marking_menus/menu_<name>.mel`` file Maya reads (that's what gets synced).
+``python tools/marking_menus.py extract path/to/menu_X.mel`` goes the other way,
 for a marking menu made in Maya's Marking Menu Editor.
 
 menu.json item fields:
@@ -128,7 +127,7 @@ def build_menu(folder):
         parts.append(_emit(_item_flags(item, folder), i))
         parts.append(u"\n")
     parts.append(u"setParent -m ..;\n\n")
-    return u"".join(parts), spec.get("file") or ("%s.mel" % os.path.basename(folder))
+    return u"".join(parts), spec.get("file") or ("menu_%s.mel" % os.path.basename(folder))
 
 
 _BUILT = os.path.join(SRC, ".built.json")  # hash of each .mel we last wrote
