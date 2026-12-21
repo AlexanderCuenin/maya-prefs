@@ -351,6 +351,30 @@ try:
     ms.sync()
     assert not os.path.exists(os.path.join(b.prefs, "markingMenus", "menu_Legacy.mel"))
 
+    # 15. Machine D has no internet: it syncs from a copy of the repo in a folder
+    drive = os.path.join(tmp, "flashdrive", "maya-prefs-main")
+    shutil.copytree(gh._dir(gh.head), drive)
+    d = Maya(os.path.join(tmp, "D"), False)
+    use(d)
+    ms.set_source_folder(drive)
+    gh.online = False                        # GitHub must never be needed
+    ms.startup()
+    for fn in d.deferred: fn()
+    assert "menu_PoseTools.mel" in os.listdir(os.path.join(d.prefs, "markingMenus"))
+    assert d.ov["timeSliderTickSize"] == 6
+    open(os.path.join(drive, "marking_menus", "FromDrive.mel"), "w").write("// usb")
+    assert any("FromDrive" in c for c in ms.sync())
+    assert os.path.exists(os.path.join(d.prefs, "markingMenus", "menu_FromDrive.mel"))
+    assert ms.sync() == []                    # unchanged folder: nothing to do
+    shutil.rmtree(os.path.join(tmp, "flashdrive"))   # drive unplugged
+    d.ov["timeSliderTickSize"] = 2
+    ms.sync()                                 # still works from the last copy
+    assert d.ov["timeSliderTickSize"] == 6
+    assert ms.push() == []                    # push is off in folder mode
+    ms.set_source_folder(None)
+    assert ms.source_folder() is None
+    gh.online = True
+
     # 11. No token -> push refuses politely
     gh.online = True
     ms._token = lambda: ""

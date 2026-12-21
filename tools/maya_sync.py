@@ -298,12 +298,72 @@ def _local_state_path():
     return os.path.join(sync_dir(), "state_%s.json" % _maya_version().replace(" ", "_"))
 
 
+def source_folder():
+    """The folder this computer syncs from instead of GitHub (a copy of the
+    repo on a flash drive or a shared drive), or None for GitHub."""
+    try:
+        return (_read_json(machine_config_path(), {}) or {}).get("source_folder") or None
+    except Exception:
+        return None
+
+
+def is_repo_folder(folder):
+    return bool(folder) and os.path.isfile(os.path.join(folder, "tools", "maya_sync.py"))
+
+
+def set_source_folder(folder):
+    """Sync this computer from ``folder`` (None = back to GitHub)."""
+    data = _read_json(machine_config_path(), {}) or {}
+    if folder:
+        data["source_folder"] = _norm(folder)
+    else:
+        data.pop("source_folder", None)
+    _write_json(machine_config_path(), data)
+
+
+def _folder_id(folder):
+    """A commit-like id for a folder's contents, so unchanged folders are skipped."""
+    h = hashlib.sha1()
+    for base, dirs, files in os.walk(folder):
+        dirs[:] = sorted(d for d in dirs if not d.startswith("."))
+        for f in sorted(files):
+            full = os.path.join(base, f)
+            h.update(os.path.relpath(full, folder).replace(os.sep, "/").encode("utf-8"))
+            h.update(_file_hash(full).encode("ascii"))
+    return "folder" + h.hexdigest()[:34]
+
+
+def _copy_folder(folder, dest):
+    tmp = dest + ".new"
+    shutil.rmtree(tmp, ignore_errors=True)
+    shutil.copytree(folder, tmp, ignore=shutil.ignore_patterns(".*"))
+    shutil.rmtree(dest, ignore_errors=True)
+    os.rename(tmp, dest)
+
+
 def fetch(log=None, offline=False):
-    """Make sure the local cache matches GitHub. Returns the cached commit id."""
+    """Make sure the local cache matches GitHub (or this computer's source
+    folder). Returns the cached commit id."""
     log = log or _Log()
     repo_state = _read_json(_repo_state_path(), {}) or {}
     cached = repo_state.get("sha") if os.path.isdir(repo_cache()) else None
     if offline:
+        return cached
+    folder = source_folder()
+    if folder:
+        if not is_repo_folder(folder):
+            log.info("%s isn't plugged in or has no prefs; using the last copy" % folder)
+            return cached
+        sha = _folder_id(folder)
+        if sha != cached:
+            try:
+                _copy_folder(folder, repo_cache())
+                _write_json(_repo_state_path(), {"sha": sha, "fetched": datetime.datetime.now().isoformat(),
+                                                 "folder": folder})
+                log.info("Copied prefs from %s" % folder)
+                cached = sha
+            except Exception as exc:
+                log.warn("could not copy %s (%s); using the last copy" % (folder, exc))
         return cached
     try:
         sha = latest_commit()
@@ -943,6 +1003,7 @@ def add_menu():
         cmds.menuItem(label="Check (change nothing)", command=lambda *_: check())
         cmds.menuItem(label="Push my changes...", command=lambda *_: show())
         cmds.menuItem(label="Choose what this computer syncs...", command=lambda *_: choose())
+        cmds.menuItem(label="Sync from GitHub or a folder...", command=lambda *_: choose_source())
         cmds.menuItem(divider=True)
         cmds.menuItem(label="Open the repo on GitHub",
                       command=lambda *_: cmds.launch(web="https://github.com/" + REPO))
@@ -1223,6 +1284,10 @@ def push(message=None, dry_run=False):
     if cmds is None:
         raise RuntimeError("run this inside Maya")
     log = _Log()
+    if source_folder():
+        log.warn("this computer syncs from a folder (%s), so Push is off here" % source_folder())
+        _message(log)
+        return []
     if not dry_run and not _token():
         log.warn("no GitHub token. Make a fine-grained token for %s with "
                  "'Contents: Read and write' and save it in %s"
@@ -1346,3 +1411,31 @@ def choose(pull_after=None):
     if pull_after:
         sync()
     return True
+
+
+def choose_source():
+    """Switch this computer between GitHub and a folder (flash drive or
+    shared drive holding a copy of the repo), then pull."""
+    now = source_folder()
+    answer = cmds.confirmDialog(
+        title="Maya Prefs Sync",
+        message="This computer syncs from: %s\n\nWhere should it get your prefs?"
+                % (now or "GitHub"),
+        button=["GitHub", "A folder...", "Cancel"], defaultButton="A folder...",
+        cancelButton="Cancel", dismissString="Cancel")
+    if answer == "GitHub":
+        set_source_folder(None)
+    elif answer == "A folder...":
+        picked = cmds.fileDialog2(fileMode=3, caption="Pick the folder with install.py in it",
+                                  startingDirectory=now or "")
+        if not picked:
+            return
+        if not is_repo_folder(picked[0]):
+            cmds.confirmDialog(title="Maya Prefs Sync", button=["OK"], message=(
+                "That folder doesn't look like a copy of the prefs repo.\n"
+                "Pick the folder that has install.py and tools/ in it."))
+            return
+        set_source_folder(picked[0])
+    else:
+        return
+    sync()

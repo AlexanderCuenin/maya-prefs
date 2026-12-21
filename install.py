@@ -1,13 +1,16 @@
 """
-Drag and drop this file into a Maya viewport to set Maya up from GitHub.
+Drag and drop this file into a Maya viewport to set Maya up from GitHub
+or from a copy of this repo on a flash drive.
 
 This one file is all you need on a new machine. It:
-  1. asks for your GitHub token (optional, only needed to push from Maya),
-  2. downloads the sync tool (tools/maya_sync.py) from the repo into
+  1. asks whether this computer syncs from GitHub or from the folder this
+     file sits in (a copy of the repo on a flash drive, for no internet),
+     and for your GitHub token if it's GitHub (optional, only to push),
+  2. gets the sync tool (tools/maya_sync.py) from GitHub or that folder into
      ~/maya/scripts, shared by every Maya version,
   3. makes Maya sync on every startup and adds a "Prefs Sync" shelf button,
   4. asks what this computer should sync (marking menus, shelves, workspaces,
-     hotkeys, ...), then pulls those from GitHub.
+     hotkeys, ...), then pulls those.
 """
 import os
 import shutil
@@ -66,35 +69,52 @@ def onMayaDroppedPythonFile(*_args):
         if not os.path.isdir(d):
             os.makedirs(d)
 
-    token_file = os.path.join(sync_dir, "token.txt")
-    token = open(token_file).read().strip() if os.path.isfile(token_file) else ""
-    if not token:
-        res = cmds.promptDialog(
-            title="Maya Prefs Sync",
-            message="GitHub token for pushing from Maya (optional, you can add it later).\n"
-                    "It is saved only on this computer, in\n" + token_file,
-            button=["Save", "Skip"], defaultButton="Save", cancelButton="Skip", dismissString="Skip")
-        token = cmds.promptDialog(q=True, text=True).strip() if res == "Save" else ""
-        if token:
-            with open(token_file, "w") as fh:
-                fh.write(token)
+    # GitHub, or a copy of this repo in a folder (flash drive, shared drive)
+    # for computers that can't reach the internet.
+    here = os.path.dirname(os.path.abspath(__file__))
+    local_tool = os.path.join(here, "tools", "maya_sync.py")
+    buttons = ["GitHub", "This folder", "Cancel"] if os.path.isfile(local_tool) else ["GitHub", "Cancel"]
+    answer = cmds.confirmDialog(
+        title="Maya Prefs Sync",
+        message="Where should this computer get your prefs?\n\n"
+                "GitHub: needs internet. Push works.\n"
+                "This folder: the copy next to install.py\n  (%s)\n"
+                "  For computers with no internet. Push is off." % here,
+        button=buttons, defaultButton="GitHub", cancelButton="Cancel", dismissString="Cancel")
+    if answer == "Cancel":
+        return
+    folder = here if answer == "This folder" else None
 
     target = os.path.join(scripts, "maya_sync.py")
-    try:
-        data = _download_tool(token)
-        with open(target, "wb") as fh:
-            fh.write(data)
-    except Exception as exc:
-        local = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools", "maya_sync.py")
-        if os.path.isfile(local):
-            shutil.copyfile(local, target)
-            print("Could not download the sync tool (%s); used the copy next to install.py" % exc)
-        elif not os.path.isfile(target):
-            cmds.confirmDialog(title="Maya Prefs Sync", button=["OK"], message=(
-                "Could not download the sync tool from GitHub:\n%s\n\n"
-                "Check your internet connection (and token, if the repo is private) "
-                "and drag install.py in again." % exc))
-            return
+    if folder:
+        shutil.copyfile(local_tool, target)
+    else:
+        token_file = os.path.join(sync_dir, "token.txt")
+        token = open(token_file).read().strip() if os.path.isfile(token_file) else ""
+        if not token:
+            res = cmds.promptDialog(
+                title="Maya Prefs Sync",
+                message="GitHub token for pushing from Maya (optional, you can add it later).\n"
+                        "It is saved only on this computer, in\n" + token_file,
+                button=["Save", "Skip"], defaultButton="Save", cancelButton="Skip", dismissString="Skip")
+            token = cmds.promptDialog(q=True, text=True).strip() if res == "Save" else ""
+            if token:
+                with open(token_file, "w") as fh:
+                    fh.write(token)
+        try:
+            data = _download_tool(token)
+            with open(target, "wb") as fh:
+                fh.write(data)
+        except Exception as exc:
+            if os.path.isfile(local_tool):
+                shutil.copyfile(local_tool, target)
+                print("Could not download the sync tool (%s); used the copy next to install.py" % exc)
+            elif not os.path.isfile(target):
+                cmds.confirmDialog(title="Maya Prefs Sync", button=["OK"], message=(
+                    "Could not download the sync tool from GitHub:\n%s\n\n"
+                    "Check your internet connection, or put install.py in a full copy of the "
+                    "repo (flash drive) and pick 'This folder'." % exc))
+                return
 
     import sys
     sys.modules.pop("maya_sync", None)
@@ -106,6 +126,8 @@ def onMayaDroppedPythonFile(*_args):
         if not maya_sync.choose(pull_after=False):
             print("Maya Prefs Sync: install cancelled, nothing was changed.")
             return
+    if hasattr(maya_sync, "set_source_folder"):
+        maya_sync.set_source_folder(folder)
 
     setup = _user_setup_path(scripts)
     text = open(setup).read() if os.path.isfile(setup) else ""
