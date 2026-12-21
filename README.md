@@ -12,6 +12,14 @@ Alex's Maya preferences. **This repo is the source of truth.** Every time Maya s
 
 Your old prefs are zipped to `~/maya/prefs_sync/backups/` before the first sync.
 
+### No internet (work)
+
+1. On a computer with internet, download the repo from GitHub (**Code > Download ZIP**) and unzip it onto a flash drive.
+2. On the work computer, drag `install.py` from that folder into Maya and pick **This folder**. Copy the folder onto the work computer first if you'd rather not keep the drive plugged in.
+3. To update later, replace the folder with a fresh download (same place), or use **Prefs Sync > Sync from GitHub or a folder...** to point at the new one.
+
+If the folder isn't there (drive unplugged), Maya keeps using the last copy. Push is off on a folder computer.
+
 ## Day to day
 
 - **Maya starts:** it pulls any changes from GitHub automatically. Nothing else to do.
@@ -26,6 +34,7 @@ Your old prefs are zipped to `~/maya/prefs_sync/backups/` before the first sync.
 | Pull from GitHub | Make Maya match the repo, then offer a restart |
 | Check | List what's different in the Script Editor, change nothing |
 | Push my changes | Send what you changed in Maya to GitHub (needs your token) |
+| Sync from GitHub or a folder | Switch this computer between GitHub and a copy of the repo in a folder |
 | Choose what this computer syncs | Pick categories for this machine only: marking menus, hotkeys, shelves, workspaces, panel layouts, animation settings, colors |
 
 Unticked categories are left alone on that computer. They're never overwritten and never pushed. On a menus-only machine, bind your marking menu hotkeys there yourself.
