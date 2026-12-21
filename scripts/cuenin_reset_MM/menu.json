@@ -46,6 +46,14 @@
       "label": "Reset Pivot",
       "bold": true,
       "script": "reset_pivot.mel"
+    },
+    {
+      "label": "separator",
+      "divider": true
+    },
+    {
+      "label": "Delete All Animation",
+      "script": "delete_all_animation.mel"
     }
   ]
 }

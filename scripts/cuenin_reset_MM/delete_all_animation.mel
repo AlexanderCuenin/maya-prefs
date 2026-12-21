@@ -1,0 +1,6 @@
+{
+string $sel[] = `ls -sl`;
+string $c[];
+if (size($sel)) $c = `keyframe -q -n $sel`;
+if (size($c)) delete $c;
+}
