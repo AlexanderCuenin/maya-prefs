@@ -306,15 +306,53 @@ def fetch(log=None, offline=False):
     return cached
 
 
+# What each category means, in the order the picker shows them.
+CATEGORY_LABELS = [
+    ("marking_menus", "Marking menus"),
+    ("hotkeys", "Hotkeys (and the commands they run)"),
+    ("shelves", "Shelves"),
+    ("workspaces", "Workspaces"),
+    ("panel_layouts", "Panel layouts"),
+    ("settings", "Animation, playback and Graph Editor settings"),
+    ("colors", "Colors"),
+]
+
+
+def machine_config_path():
+    """This computer's own choices (what to sync). Never goes to the repo."""
+    return os.path.join(sync_dir(), "machine_config.json")
+
+
 def load_config(root=None):
+    """Repo's sync_config.json, then this machine's machine_config.json on
+    top, so a work computer can sync only some categories."""
     cfg = json.loads(json.dumps(DEFAULT_CONFIG))
-    user = _read_json(os.path.join(root or repo_cache(), "sync_config.json"), {}) or {}
-    for key, value in user.items():
-        if isinstance(value, dict) and isinstance(cfg.get(key), dict):
-            cfg[key].update(value)
-        else:
-            cfg[key] = value
+    layers = [_read_json(os.path.join(root or repo_cache(), "sync_config.json"), {}) or {}]
+    try:
+        layers.append(_read_json(machine_config_path(), {}) or {})
+    except Exception:
+        pass
+    for user in layers:
+        for key, value in user.items():
+            if isinstance(value, dict) and isinstance(cfg.get(key), dict):
+                cfg[key].update(value)
+            else:
+                cfg[key] = value
     return cfg
+
+
+def machine_choices():
+    """Category -> on/off for this computer (repo defaults filled in)."""
+    on = load_config()["sync"]
+    return dict((cat, bool(on.get(cat, True))) for cat, _l in CATEGORY_LABELS)
+
+
+def set_machine_choices(choices):
+    """Save which categories this computer syncs, e.g.
+    set_machine_choices({"marking_menus": True, "shelves": False})."""
+    data = _read_json(machine_config_path(), {}) or {}
+    data.setdefault("sync", {}).update(dict((k, bool(v)) for k, v in choices.items()))
+    _write_json(machine_config_path(), data)
 
 
 # --------------------------------------------------------------------------
@@ -863,6 +901,7 @@ def add_menu():
         cmds.menuItem(label="Pull from GitHub", command=lambda *_: sync())
         cmds.menuItem(label="Check (change nothing)", command=lambda *_: check())
         cmds.menuItem(label="Push my changes...", command=lambda *_: show())
+        cmds.menuItem(label="Choose what this computer syncs...", command=lambda *_: choose())
         cmds.menuItem(divider=True)
         cmds.menuItem(label="Open the repo on GitHub",
                       command=lambda *_: cmds.launch(web="https://github.com/" + REPO))
@@ -1066,9 +1105,21 @@ def _plan_push(base, local, remote, cfg):
         b_data = _read_json(os.path.join(base, *parts), {}) or {}
         l_data = _read_json(os.path.join(local, *parts), {}) or {}
         r_data = _read_json(os.path.join(remote, *parts), {}) or {}
-        if rel == "prefs.json" and not on.get("settings", True):
-            l_data = dict(l_data, optionvars=b_data.get("optionvars", {}),
-                          playback=b_data.get("playback", {}))
+        if rel == "prefs.json":
+            # a category this machine doesn't sync keeps the repo's value
+            keep = []
+            if not on.get("settings", True):
+                keep += ["optionvars", "playback"]
+            if not on.get("hotkeys", True):
+                keep.append("active_hotkey_set")
+            if not on.get("workspaces", True):
+                keep.append("active_workspace")
+            l_data = dict(l_data)
+            for key in keep:
+                if key in b_data:
+                    l_data[key] = b_data[key]
+                else:
+                    l_data.pop(key, None)
         bf, lf, rf = _flatten(b_data, depth), _flatten(l_data, depth), _flatten(r_data, depth)
         edits = []
         for path, value in lf.items():
@@ -1188,7 +1239,7 @@ WINDOW = "mayaSyncWin"
 def show():
     if cmds.window(WINDOW, exists=True):
         cmds.deleteUI(WINDOW)
-    cmds.window(WINDOW, title="Maya Prefs Sync", widthHeight=(360, 210), sizeable=False)
+    cmds.window(WINDOW, title="Maya Prefs Sync", widthHeight=(360, 240), sizeable=False)
     cmds.columnLayout(adjustableColumn=True, rowSpacing=6, columnOffset=("both", 8))
     state = _read_json(_local_state_path(), {}) or {}
     cmds.text(label="Repo: %s (%s)" % (REPO, BRANCH), align="left")
@@ -1198,9 +1249,58 @@ def show():
     cmds.button(label="Pull from GitHub", height=30, command=lambda *_: sync(),
                 annotation="Make Maya match the repo")
     cmds.button(label="Check (change nothing)", command=lambda *_: check())
+    off = [label for cat, label in CATEGORY_LABELS if not machine_choices()[cat]]
+    cmds.button(label="Choose what this computer syncs...", command=lambda *_: choose(),
+                annotation="Skipping here: " + (", ".join(off) if off else "nothing"))
     cmds.separator(height=6, style="in")
     field = cmds.textField(placeholderText="What did you change? (optional)")
     cmds.button(label="Push my Maya changes to GitHub", height=30,
                 command=lambda *_: push(cmds.textField(field, q=True, text=True) or None),
                 annotation="Needs your token in ~/maya/prefs_sync/token.txt")
     cmds.showWindow(WINDOW)
+
+
+def choose(pull_after=None):
+    """Pick which categories this computer syncs (saved only on this computer).
+    Returns True if saved. pull_after=None asks whether to pull right away."""
+    picked = {}
+
+    def _ui():
+        form = cmds.setParent(q=True)
+        cmds.formLayout(form, e=True, width=340)
+        col = cmds.columnLayout(adjustableColumn=True, rowSpacing=4)
+        cmds.text(label="Sync these on this computer:", align="left", font="boldLabelFont")
+        cmds.text(label="Unticked ones are left alone here, both when pulling and\n"
+                        "when pushing. Saved only on this computer.", align="left")
+        cmds.separator(height=8, style="none")
+        boxes = {}
+        current = machine_choices()
+        for cat, label in CATEGORY_LABELS:
+            boxes[cat] = cmds.checkBox(label=label, value=current[cat])
+        cmds.separator(height=8, style="none")
+
+        def _done(ok):
+            if ok:
+                for cat, box in boxes.items():
+                    picked[cat] = cmds.checkBox(box, q=True, value=True)
+            cmds.layoutDialog(dismiss="save" if ok else "cancel")
+        row = cmds.rowLayout(numberOfColumns=2, columnWidth2=(165, 165))
+        cmds.button(label="Save", width=160, command=lambda *_: _done(True))
+        cmds.button(label="Cancel", width=160, command=lambda *_: _done(False))
+        cmds.setParent("..")
+        cmds.formLayout(form, e=True, attachForm=[(col, "top", 8), (col, "left", 8),
+                                                   (col, "right", 8), (col, "bottom", 8)])
+
+    if cmds.layoutDialog(ui=_ui, title="Maya Prefs Sync") != "save" or not picked:
+        return False
+    set_machine_choices(picked)
+    off = [label for cat, label in CATEGORY_LABELS if not picked[cat]]
+    print("[maya_sync] this computer now skips: %s" % (", ".join(off) or "nothing"))
+    if pull_after is None:
+        pull_after = cmds.confirmDialog(
+            title="Maya Prefs Sync", message="Saved. Pull from GitHub now?",
+            button=["Pull", "Later"], defaultButton="Pull",
+            cancelButton="Later", dismissString="Later") == "Pull"
+    if pull_after:
+        sync()
+    return True

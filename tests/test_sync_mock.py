@@ -297,6 +297,30 @@ try:
     assert open(os.path.join(b.prefs, "markingMenus", "menu_ChangePanelLayout.mel")).read() == "// alex's own version"
     assert ms.push(dry_run=True) == []
 
+    # 12. Work machine C picks only marking menus: nothing else is touched,
+    #     and Push never sends its other stuff back
+    c = Maya(os.path.join(tmp, "C"), False)
+    use(c)
+    before_ws, before_unit = c.ws, c.unit
+    ms.set_machine_choices(dict((k, k == "marking_menus") for k, _l in ms.CATEGORY_LABELS))
+    assert ms.machine_choices()["marking_menus"] and not ms.machine_choices()["shelves"]
+    ms.startup()
+    for fn in c.deferred: fn()
+    assert os.listdir(os.path.join(c.prefs, "markingMenus"))
+    assert not os.path.isdir(os.path.join(c.prefs, "shelves")) or not os.listdir(os.path.join(c.prefs, "shelves"))
+    assert "timeSliderTickSize" not in c.ov and c.ws == before_ws and c.unit == before_unit
+    assert not c.panels and not c.rtc
+    if not os.path.isdir(os.path.join(c.prefs, "shelves")): os.makedirs(os.path.join(c.prefs, "shelves"))
+    open(os.path.join(c.prefs, "shelves", "shelf_Studio.mel"), "w").write("// studio shelf")
+    c.ov["timeSliderTickSize"] = 42
+    assert ms.push(dry_run=True) == [], ms.push(dry_run=True)
+    open(os.path.join(c.prefs, "markingMenus", "menu_WorkMM.mel"), "w").write("// made at work")
+    assert [x for x in ms.push(dry_run=True) if "menu_WorkMM" in x]
+    assert not gh.exists("shelves/shelf_Studio.mel")
+    assert ms.load_config()["sync"]["shelves"] is False
+    use(b)
+    assert ms.load_config()["sync"]["shelves"] is True  # B keeps everything
+
     # 11. No token -> push refuses politely
     gh.online = True
     ms._token = lambda: ""

@@ -28,10 +28,15 @@ The repo starts out with just the tool and your two new marking menus. To put th
 | Pull from GitHub | Same as startup: make Maya match the repo |
 | Check | Lists what differs in the Script Editor, changes nothing |
 | Push my Maya changes to GitHub | Sends what **you** changed in Maya since the last sync |
+| Choose what this computer syncs | Tick only the categories this machine should take, e.g. just marking menus at work |
+
+### Syncing only some things on a machine
+
+The installer asks which categories this computer should sync: marking menus, hotkeys, shelves, workspaces, panel layouts, animation settings and colors. Untick the rest and the sync leaves them alone on that machine, both when pulling and when pushing, so a studio's own shelves or hotkeys are never overwritten or sent here. Change it any time from **Prefs Sync > Choose what this computer syncs**. The choice lives only on that computer, in `~/maya/prefs_sync/machine_config.json`. Marking menus open from hotkeys, so on a menus-only machine you bind those keys there yourself.
 
 Push only sends your own changes, on top of whatever is on GitHub now. If GitHub changed the same item in the meantime (say Claude edited it), GitHub's version is kept and you get a warning. Anything else that changed on GitHub is pulled in right after the push.
 
-From the Script Editor: `import maya_sync` then `maya_sync.sync()`, `maya_sync.check()`, `maya_sync.push("message")`, `maya_sync.push(dry_run=True)` or `maya_sync.capture()`.
+From the Script Editor: `import maya_sync` then `maya_sync.sync()`, `maya_sync.check()`, `maya_sync.push("message")`, `maya_sync.push(dry_run=True)`, `maya_sync.choose()` or `maya_sync.capture()`.
 
 ## Who can change this repo
 
