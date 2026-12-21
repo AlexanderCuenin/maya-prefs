@@ -18,6 +18,8 @@ menu.json item fields:
     bold       true / false (default false)
     icon       image shown next to the item (optional; a missing file is ignored)
     divider    true for a separator line in the list
+    items      a list of items instead of a script: makes a sub-menu (its own
+               radial menu that opens when you hover the item)
     flags      any other menuItem flag Maya should get, e.g. {"echoCommand": 1}
 
 Runs with plain Python 2.7 or 3 (no Maya needed).
@@ -70,7 +72,12 @@ def _slug(text):
 def _item_flags(item, folder):
     flags = {}
     flags["label"] = item.get("label", "")
-    if item.get("divider"):
+    if "items" in item:  # a sub-menu: its own radial menu of items
+        flags["subMenu"] = 1
+        flags["sourceType"] = "mel"
+        for name in ("command", "postMenuCommandOnce", "echoCommand"):
+            flags[name] = None
+    elif item.get("divider"):
         flags["divider"] = 1
         flags["dividerLabel"] = item.get("label", "")
         flags["sourceType"] = "mel"
@@ -93,8 +100,9 @@ def _item_flags(item, folder):
     return flags
 
 
-def _emit(flags, index):
-    lines = ["    menuItem"]
+def _emit(flags, index, depth=0):
+    pad = "    " * depth
+    lines = [pad + "    menuItem"]
     for name in _ORDER:
         if name in ("command", "echoCommand") and flags.get("divider"):
             continue
@@ -107,15 +115,15 @@ def _emit(flags, index):
         else:
             continue
         if name in _STRING_FLAGS:
-            lines.append("        -%s %s " % (name, _mel_quote(value)))
+            lines.append(pad + "        -%s %s " % (name, _mel_quote(value)))
         else:
-            lines.append("        -%s %s" % (name, int(value)))
+            lines.append(pad + "        -%s %s" % (name, int(value)))
     for name in sorted(set(flags) - set(_ORDER)):  # anything extra
         value = flags[name]
         if value is None:
             continue
-        lines.append("        -%s %s" % (name, _mel_quote(value) if isinstance(value, type(u"")) or isinstance(value, str) else int(value)))
-    lines.append("        menuEditorMenuItem%d;" % index)
+        lines.append(pad + "        -%s %s" % (name, _mel_quote(value) if isinstance(value, type(u"")) or isinstance(value, str) else int(value)))
+    lines.append(pad + "        menuEditorMenuItem%d;" % index)
     return "\n".join(lines) + "\n"
 
 
@@ -123,9 +131,18 @@ def build_menu(folder):
     with io.open(os.path.join(folder, "menu.json"), "r", encoding="utf-8") as fh:
         spec = json.load(fh)
     parts = [u"\n"]
-    for i, item in enumerate(spec["items"], 1):
-        parts.append(_emit(_item_flags(item, folder), i))
-        parts.append(u"\n")
+    count = [0]
+
+    def add(items, depth):
+        for item in items:
+            count[0] += 1
+            parts.append(_emit(_item_flags(item, folder), count[0], depth))
+            parts.append(u"\n")
+            if "items" in item:
+                add(item["items"], depth + 1)
+                parts.append(u"    " * (depth + 1) + u"setParent -m ..;\n\n")
+
+    add(spec["items"], 0)
     parts.append(u"setParent -m ..;\n\n")
     return u"".join(parts), spec.get("file") or ("menu_%s.mel" % os.path.basename(folder))
 

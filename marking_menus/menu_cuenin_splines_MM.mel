@@ -1,73 +1,114 @@
 
     menuItem
-        -label "Flip Curve" 
+        -label "Tangents" 
         -divider 0
-        -subMenu 0
+        -subMenu 1
         -tearOff 0
-        -command "{\nundoInfo -ock;\nfor ($c in `keyframe -q -sl -n`) {\n    int $i[] = sort(`keyframe -q -sl -iv $c`);\n    float $v = 0;\n    for ($x in `keyframe -q -sl -vc $c`) $v += $x;\n    $v /= size($i);\n    for ($k in $i) scaleKey -index $k -vs -1 -vp $v $c;\n}\nundoInfo -cck;\n}" 
         -optionBox 0
         -enable 1
         -visible 1
         -data 0
-        -radialPosition "S" 
+        -radialPosition "N" 
         -allowOptionBoxes 1
-        -postMenuCommandOnce 0
         -enableCommandRepeat 1
-        -echoCommand 0
         -italicized 0
         -boldFont 1
         -sourceType "mel" 
         -longDivider 1
         menuEditorMenuItem1;
 
-    menuItem
-        -label "Flip Left" 
-        -divider 0
-        -subMenu 0
-        -tearOff 0
-        -command "{\nundoInfo -ock;\nfor ($c in `keyframe -q -sl -n`) {\n    int $i[] = sort(`keyframe -q -sl -iv $c`);\n    int $a = max($i[0] - 1, 0);\n    float $vs[] = `keyframe -q -index $a -vc $c`;\n    float $v = $vs[0];\n    for ($k in $i) scaleKey -index $k -vs -1 -vp $v $c;\n}\nundoInfo -cck;\n}" 
-        -optionBox 0
-        -enable 1
-        -visible 1
-        -data 0
-        -radialPosition "SW" 
-        -allowOptionBoxes 1
-        -postMenuCommandOnce 0
-        -enableCommandRepeat 1
-        -echoCommand 0
-        -italicized 0
-        -boldFont 1
-        -sourceType "mel" 
-        -longDivider 1
-        menuEditorMenuItem2;
+        menuItem
+            -label "Spline" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "if (`keyframe -q -sl -kc`) keyTangent -itt auto -ott auto;" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "NW" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem2;
+
+        menuItem
+            -label "Step" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "if (`keyframe -q -sl -kc`) keyTangent -ott step;" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "N" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem3;
+
+        menuItem
+            -label "Flat" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "if (`keyframe -q -sl -kc`) keyTangent -itt flat -ott flat;" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "NE" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem4;
+
+        menuItem
+            -label "Linear" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "if (`keyframe -q -sl -kc`) keyTangent -itt linear -ott linear;" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "W" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 0
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem5;
+
+    setParent -m ..;
 
     menuItem
-        -label "Flip Right" 
+        -label "Left Tangents" 
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "{\nundoInfo -ock;\nfor ($c in `keyframe -q -sl -n`) {\n    int $i[] = sort(`keyframe -q -sl -iv $c`);\n    int $a = min($i[size($i) - 1] + 1, `keyframe -q -kc $c` - 1);\n    float $vs[] = `keyframe -q -index $a -vc $c`;\n    float $v = $vs[0];\n    for ($k in $i) scaleKey -index $k -vs -1 -vp $v $c;\n}\nundoInfo -cck;\n}" 
-        -optionBox 0
-        -enable 1
-        -visible 1
-        -data 0
-        -radialPosition "SE" 
-        -allowOptionBoxes 1
-        -postMenuCommandOnce 0
-        -enableCommandRepeat 1
-        -echoCommand 0
-        -italicized 0
-        -boldFont 1
-        -sourceType "mel" 
-        -longDivider 1
-        menuEditorMenuItem3;
-
-    menuItem
-        -label "Spline" 
-        -divider 0
-        -subMenu 0
-        -tearOff 0
-        -command "if (`keyframe -q -sl -kc`) keyTangent -itt auto -ott auto;" 
+        -command "{\nstring $cmd = \"selectKey -clear; \";\nfor ($c in `keyframe -q -n -sl`)\n    for ($i in `keyframe -q -iv -sl $c`)\n        $cmd += \"selectKey -add -index \" + $i + \" -inTangent \" + $c + \"; \";\neval($cmd);\n}" 
         -optionBox 0
         -enable 1
         -visible 1
@@ -81,35 +122,14 @@
         -boldFont 1
         -sourceType "mel" 
         -longDivider 1
-        menuEditorMenuItem4;
+        menuEditorMenuItem6;
 
     menuItem
-        -label "Step" 
+        -label "Right Tangents" 
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "if (`keyframe -q -sl -kc`) keyTangent -ott step;" 
-        -optionBox 0
-        -enable 1
-        -visible 1
-        -data 0
-        -radialPosition "N" 
-        -allowOptionBoxes 1
-        -postMenuCommandOnce 0
-        -enableCommandRepeat 1
-        -echoCommand 0
-        -italicized 0
-        -boldFont 1
-        -sourceType "mel" 
-        -longDivider 1
-        menuEditorMenuItem5;
-
-    menuItem
-        -label "Flat" 
-        -divider 0
-        -subMenu 0
-        -tearOff 0
-        -command "if (`keyframe -q -sl -kc`) keyTangent -itt flat -ott flat;" 
+        -command "{\nstring $cmd = \"selectKey -clear; \";\nfor ($c in `keyframe -q -n -sl`)\n    for ($i in `keyframe -q -iv -sl $c`)\n        $cmd += \"selectKey -add -index \" + $i + \" -outTangent \" + $c + \"; \";\neval($cmd);\n}" 
         -optionBox 0
         -enable 1
         -visible 1
@@ -123,7 +143,7 @@
         -boldFont 1
         -sourceType "mel" 
         -longDivider 1
-        menuEditorMenuItem6;
+        menuEditorMenuItem7;
 
     menuItem
         -label "Buffer Snap" 
@@ -144,186 +164,70 @@
         -boldFont 0
         -sourceType "mel" 
         -longDivider 1
-        menuEditorMenuItem7;
-
-    menuItem
-        -label "Linear" 
-        -divider 0
-        -subMenu 0
-        -tearOff 0
-        -command "if (`keyframe -q -sl -kc`) keyTangent -itt linear -ott linear;" 
-        -optionBox 0
-        -enable 1
-        -visible 1
-        -data 0
-        -radialPosition "W" 
-        -allowOptionBoxes 1
-        -postMenuCommandOnce 0
-        -enableCommandRepeat 1
-        -echoCommand 0
-        -italicized 0
-        -boldFont 0
-        -sourceType "mel" 
-        -longDivider 1
         menuEditorMenuItem8;
 
     menuItem
-        -label "Spline Global" 
+        -label "Flip Left" 
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "keyTangent -g -itt auto -ott auto;\ninViewMessage -amg \"Default tangents: <hl>Auto</hl>\" -pos midCenter -fade;" 
+        -command "{\nundoInfo -ock;\nfor ($c in `keyframe -q -sl -n`) {\n    int $i[] = sort(`keyframe -q -sl -iv $c`);\n    int $a = max($i[0] - 1, 0);\n    float $vs[] = `keyframe -q -index $a -vc $c`;\n    float $v = $vs[0];\n    for ($k in $i) scaleKey -index $k -vs -1 -vp $v $c;\n}\nundoInfo -cck;\n}" 
         -optionBox 0
         -enable 1
         -visible 1
         -data 0
+        -radialPosition "SW" 
         -allowOptionBoxes 1
         -postMenuCommandOnce 0
         -enableCommandRepeat 1
         -echoCommand 0
         -italicized 0
-        -boldFont 0
+        -boldFont 1
         -sourceType "mel" 
         -longDivider 1
         menuEditorMenuItem9;
 
     menuItem
-        -label "Step Global" 
+        -label "Flip Curve" 
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "keyTangent -g -itt flat -ott step;\ninViewMessage -amg \"Default tangents: <hl>Step</hl>\" -pos midCenter -fade;" 
+        -command "{\nundoInfo -ock;\nfor ($c in `keyframe -q -sl -n`) {\n    int $i[] = sort(`keyframe -q -sl -iv $c`);\n    float $v = 0;\n    for ($x in `keyframe -q -sl -vc $c`) $v += $x;\n    $v /= size($i);\n    for ($k in $i) scaleKey -index $k -vs -1 -vp $v $c;\n}\nundoInfo -cck;\n}" 
         -optionBox 0
         -enable 1
         -visible 1
         -data 0
+        -radialPosition "S" 
         -allowOptionBoxes 1
         -postMenuCommandOnce 0
         -enableCommandRepeat 1
         -echoCommand 0
         -italicized 0
-        -boldFont 0
+        -boldFont 1
         -sourceType "mel" 
         -longDivider 1
         menuEditorMenuItem10;
 
     menuItem
-        -label "Flat Global" 
+        -label "Flip Right" 
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "keyTangent -g -itt flat -ott flat;\ninViewMessage -amg \"Default tangents: <hl>Flat</hl>\" -pos midCenter -fade;" 
+        -command "{\nundoInfo -ock;\nfor ($c in `keyframe -q -sl -n`) {\n    int $i[] = sort(`keyframe -q -sl -iv $c`);\n    int $a = min($i[size($i) - 1] + 1, `keyframe -q -kc $c` - 1);\n    float $vs[] = `keyframe -q -index $a -vc $c`;\n    float $v = $vs[0];\n    for ($k in $i) scaleKey -index $k -vs -1 -vp $v $c;\n}\nundoInfo -cck;\n}" 
         -optionBox 0
         -enable 1
         -visible 1
         -data 0
+        -radialPosition "SE" 
         -allowOptionBoxes 1
         -postMenuCommandOnce 0
         -enableCommandRepeat 1
         -echoCommand 0
         -italicized 0
-        -boldFont 0
+        -boldFont 1
         -sourceType "mel" 
         -longDivider 1
         menuEditorMenuItem11;
-
-    menuItem
-        -label "separator" 
-        -divider 1
-        -dividerLabel "separator" 
-        -subMenu 0
-        -tearOff 0
-        -optionBox 0
-        -enable 1
-        -visible 1
-        -data 0
-        -allowOptionBoxes 1
-        -postMenuCommandOnce 0
-        -enableCommandRepeat 1
-        -italicized 0
-        -boldFont 0
-        -sourceType "mel" 
-        -longDivider 1
-        menuEditorMenuItem12;
-
-    menuItem
-        -label "Select Left Tangent" 
-        -divider 0
-        -subMenu 0
-        -tearOff 0
-        -command "{\nstring $cmd = \"selectKey -clear; \";\nfor ($c in `keyframe -q -n -sl`)\n    for ($i in `keyframe -q -iv -sl $c`)\n        $cmd += \"selectKey -add -index \" + $i + \" -inTangent \" + $c + \"; \";\neval($cmd);\n}" 
-        -optionBox 0
-        -enable 1
-        -visible 1
-        -data 0
-        -allowOptionBoxes 1
-        -postMenuCommandOnce 0
-        -enableCommandRepeat 1
-        -echoCommand 0
-        -italicized 0
-        -boldFont 0
-        -sourceType "mel" 
-        -longDivider 1
-        menuEditorMenuItem13;
-
-    menuItem
-        -label "Select Right Tangent" 
-        -divider 0
-        -subMenu 0
-        -tearOff 0
-        -command "{\nstring $cmd = \"selectKey -clear; \";\nfor ($c in `keyframe -q -n -sl`)\n    for ($i in `keyframe -q -iv -sl $c`)\n        $cmd += \"selectKey -add -index \" + $i + \" -outTangent \" + $c + \"; \";\neval($cmd);\n}" 
-        -optionBox 0
-        -enable 1
-        -visible 1
-        -data 0
-        -allowOptionBoxes 1
-        -postMenuCommandOnce 0
-        -enableCommandRepeat 1
-        -echoCommand 0
-        -italicized 0
-        -boldFont 0
-        -sourceType "mel" 
-        -longDivider 1
-        menuEditorMenuItem14;
-
-    menuItem
-        -label "separator" 
-        -divider 1
-        -dividerLabel "separator" 
-        -subMenu 0
-        -tearOff 0
-        -optionBox 0
-        -enable 1
-        -visible 1
-        -data 0
-        -allowOptionBoxes 1
-        -postMenuCommandOnce 0
-        -enableCommandRepeat 1
-        -italicized 0
-        -boldFont 0
-        -sourceType "mel" 
-        -longDivider 1
-        menuEditorMenuItem15;
-
-    menuItem
-        -label "Splice Keys" 
-        -divider 0
-        -subMenu 0
-        -tearOff 0
-        -command "{\nfloat $t = `currentTime -q`;\nstring $c[] = `keyframe -q -sl -n`;\nif (!size($c) && `selectionConnection -ex graphEditor1FromOutliner`) {\n    string $ch[] = `selectionConnection -q -obj graphEditor1FromOutliner`;\n    if (size($ch)) $c = `keyframe -q -n $ch`;\n}\nif (!size($c)) $c = `keyframe -q -n`;\nstring $p[];\nif (size($c)) $p = stringArrayRemoveDuplicates(`listConnections -p 1 -s 0 -d 1 $c`);\nif (size($p)) {\n    undoInfo -ock;\n    setKeyframe -i -t $t $p;\n    selectKey -k -t $t $p;\n    undoInfo -cck;\n}\n}" 
-        -optionBox 0
-        -enable 1
-        -visible 1
-        -data 0
-        -allowOptionBoxes 1
-        -postMenuCommandOnce 0
-        -enableCommandRepeat 1
-        -echoCommand 0
-        -italicized 0
-        -boldFont 0
-        -sourceType "mel" 
-        -longDivider 1
-        menuEditorMenuItem16;
 
     menuItem
         -label "Flop Keys" 
@@ -343,7 +247,7 @@
         -boldFont 0
         -sourceType "python" 
         -longDivider 1
-        menuEditorMenuItem17;
+        menuEditorMenuItem12;
 
     menuItem
         -label "separator" 
@@ -362,7 +266,125 @@
         -boldFont 0
         -sourceType "mel" 
         -longDivider 1
+        menuEditorMenuItem13;
+
+    menuItem
+        -label "Spline Global" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "keyTangent -g -itt auto -ott auto;\ninViewMessage -amg \"Default tangents: <hl>Auto</hl>\" -pos midCenter -fade;" 
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -echoCommand 0
+        -italicized 0
+        -boldFont 0
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem14;
+
+    menuItem
+        -label "Step Global" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "keyTangent -g -itt flat -ott step;\ninViewMessage -amg \"Default tangents: <hl>Step</hl>\" -pos midCenter -fade;" 
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -echoCommand 0
+        -italicized 0
+        -boldFont 0
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem15;
+
+    menuItem
+        -label "Flat Global" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "keyTangent -g -itt flat -ott flat;\ninViewMessage -amg \"Default tangents: <hl>Flat</hl>\" -pos midCenter -fade;" 
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -echoCommand 0
+        -italicized 0
+        -boldFont 0
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem16;
+
+    menuItem
+        -label "separator" 
+        -divider 1
+        -dividerLabel "separator" 
+        -subMenu 0
+        -tearOff 0
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -italicized 0
+        -boldFont 0
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem17;
+
+    menuItem
+        -label "Splice Keys" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "{\nfloat $t = `currentTime -q`;\nstring $c[] = `keyframe -q -sl -n`;\nif (!size($c) && `selectionConnection -ex graphEditor1FromOutliner`) {\n    string $ch[] = `selectionConnection -q -obj graphEditor1FromOutliner`;\n    if (size($ch)) $c = `keyframe -q -n $ch`;\n}\nif (!size($c)) $c = `keyframe -q -n`;\nstring $p[];\nif (size($c)) $p = stringArrayRemoveDuplicates(`listConnections -p 1 -s 0 -d 1 $c`);\nif (size($p)) {\n    undoInfo -ock;\n    setKeyframe -i -t $t $p;\n    selectKey -k -t $t $p;\n    undoInfo -cck;\n}\n}" 
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -echoCommand 0
+        -italicized 0
+        -boldFont 0
+        -sourceType "mel" 
+        -longDivider 1
         menuEditorMenuItem18;
+
+    menuItem
+        -label "separator" 
+        -divider 1
+        -dividerLabel "separator" 
+        -subMenu 0
+        -tearOff 0
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -italicized 0
+        -boldFont 0
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem19;
 
     menuItem
         -label "Euler" 
@@ -382,7 +404,7 @@
         -boldFont 0
         -sourceType "mel" 
         -longDivider 1
-        menuEditorMenuItem19;
+        menuEditorMenuItem20;
 
     menuItem
         -label "separator" 
@@ -401,7 +423,7 @@
         -boldFont 0
         -sourceType "mel" 
         -longDivider 1
-        menuEditorMenuItem20;
+        menuEditorMenuItem21;
 
     menuItem
         -label "Kill Static Curves" 
@@ -421,7 +443,7 @@
         -boldFont 0
         -sourceType "mel" 
         -longDivider 1
-        menuEditorMenuItem21;
+        menuEditorMenuItem22;
 
     menuItem
         -label "Kill Redundant Keys" 
@@ -441,7 +463,7 @@
         -boldFont 0
         -sourceType "mel" 
         -longDivider 1
-        menuEditorMenuItem22;
+        menuEditorMenuItem23;
 
 setParent -m ..;
 
