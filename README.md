@@ -55,6 +55,4 @@ Only you can change this repo. It's public, so others can see it. Make it privat
 | `sync_config.json` | Repo-wide options, including `retired` files to take out of Maya |
 | `install.py`, `tools/` | The installer, the sync script and the marking menu builder |
 
-The animBot menus (copyPaste, timeBookmarks, visibility) are stored as Maya wrote them and need animBot installed.
-
 Works with Maya 2018 to 2026. `python tests/test_sync_mock.py` runs the whole flow against a fake Maya and a fake GitHub.
