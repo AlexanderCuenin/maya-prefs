@@ -5,49 +5,49 @@
       "label": "Bake Ones",
       "position": "N",
       "bold": true,
-      "script": "bake1s.py"
+      "script": "bake1s.mel"
     },
     {
       "label": "Bake Twos",
       "position": "NE",
       "bold": true,
-      "script": "bake2s.py"
+      "script": "bake2s.mel"
     },
     {
       "label": "Bake Threes",
       "position": "E",
       "bold": true,
-      "script": "bake3s.py"
+      "script": "bake3s.mel"
     },
     {
       "label": "Bake Fours",
       "position": "SE",
       "bold": true,
-      "script": "bake4s.py"
+      "script": "bake4s.mel"
     },
     {
       "label": "Bake Custom Interval",
       "position": "S",
       "bold": true,
-      "script": "bake_custom_interval.py"
+      "script": "bake_custom_interval.mel"
     },
     {
       "label": "Bake Infinity",
       "position": "SW",
       "bold": true,
-      "script": "bake_infinity.py"
+      "script": "bake_infinity.mel"
     },
     {
       "label": "Copy Key Times",
       "position": "W",
       "bold": true,
-      "script": "copy_key_times.py"
+      "script": "copy_key_times.mel"
     },
     {
       "label": "Paste Key Times",
       "position": "NW",
       "bold": true,
-      "script": "paste_key_times.py"
+      "script": "paste_key_times.mel"
     },
     {
       "label": "separator",
@@ -55,7 +55,7 @@
     },
     {
       "label": "Delete Unsnapped",
-      "script": "delete_unsnapped.py"
+      "script": "delete_unsnapped.mel"
     }
   ]
 }

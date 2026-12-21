@@ -4,7 +4,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "\"\"\"\nReset Translate\nSets translate X/Y/Z of the selected objects back to their defaults (0).\nLocked channels and channels driven by constraints or expressions are skipped.\n\"\"\"\nimport maya.cmds as cmds\n\n\ndef _settable(plug):\n    \"\"\"Skip locked channels and channels driven by something other than keys.\"\"\"\n    try:\n        if cmds.getAttr(plug, lock=True):\n            return False\n    except Exception:\n        return False\n    src = cmds.listConnections(plug, source=True, destination=False, skipConversionNodes=True) or []\n    return all(cmds.nodeType(s).startswith(\"animCurve\") for s in src)\n\n\ndef _reset(plugs):\n    \"\"\"Set each node.attr to its default value. Returns how many changed.\"\"\"\n    done = 0\n    cmds.undoInfo(openChunk=True, chunkName=\"resetTranslate\")\n    try:\n        for plug in plugs:\n            node, attr = plug.split(\".\", 1)\n            try:\n                default = cmds.attributeQuery(attr, node=node, listDefault=True)\n            except Exception:\n                continue\n            if not default or not _settable(plug):\n                continue\n            try:\n                cmds.setAttr(plug, default[0])\n                done += 1\n            except Exception:\n                pass  # string, matrix or other non-numeric channel\n    finally:\n        cmds.undoInfo(closeChunk=True)\n    return done\n\n\nCHANNELS = [\"tx\", \"ty\", \"tz\"]\n\nnodes = cmds.ls(selection=True, transforms=True) or []\nif not nodes:\n    cmds.warning(\"Select the controls to reset.\")\nelse:\n    n = _reset([\"%s.%s\" % (node, a) for node in nodes for a in CHANNELS])\n    print(\"Reset Translate: reset %d channel(s) on %d object(s).\" % (n, len(nodes)))" 
+        -command "{\nstring $a[] = {\"tx\", \"ty\", \"tz\"};\nundoInfo -ock;\nfor ($o in `ls -sl -tr`)\n    for ($x in $a) catchQuiet(`setAttr ($o + \".\" + $x) 0`);\nundoInfo -cck;\n}" 
         -optionBox 0
         -header 0
         -enable 1
@@ -17,7 +17,7 @@
         -echoCommand 0
         -italicized 0
         -boldFont 1
-        -sourceType "python" 
+        -sourceType "mel" 
         -longDivider 1
         menuEditorMenuItem1;
 
@@ -26,7 +26,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "\"\"\"\nReset Rotate\nSets rotate X/Y/Z of the selected objects back to their defaults (0).\nLocked channels and channels driven by constraints or expressions are skipped.\n\"\"\"\nimport maya.cmds as cmds\n\n\ndef _settable(plug):\n    \"\"\"Skip locked channels and channels driven by something other than keys.\"\"\"\n    try:\n        if cmds.getAttr(plug, lock=True):\n            return False\n    except Exception:\n        return False\n    src = cmds.listConnections(plug, source=True, destination=False, skipConversionNodes=True) or []\n    return all(cmds.nodeType(s).startswith(\"animCurve\") for s in src)\n\n\ndef _reset(plugs):\n    \"\"\"Set each node.attr to its default value. Returns how many changed.\"\"\"\n    done = 0\n    cmds.undoInfo(openChunk=True, chunkName=\"resetRotate\")\n    try:\n        for plug in plugs:\n            node, attr = plug.split(\".\", 1)\n            try:\n                default = cmds.attributeQuery(attr, node=node, listDefault=True)\n            except Exception:\n                continue\n            if not default or not _settable(plug):\n                continue\n            try:\n                cmds.setAttr(plug, default[0])\n                done += 1\n            except Exception:\n                pass  # string, matrix or other non-numeric channel\n    finally:\n        cmds.undoInfo(closeChunk=True)\n    return done\n\n\nCHANNELS = [\"rx\", \"ry\", \"rz\"]\n\nnodes = cmds.ls(selection=True, transforms=True) or []\nif not nodes:\n    cmds.warning(\"Select the controls to reset.\")\nelse:\n    n = _reset([\"%s.%s\" % (node, a) for node in nodes for a in CHANNELS])\n    print(\"Reset Rotate: reset %d channel(s) on %d object(s).\" % (n, len(nodes)))" 
+        -command "{\nstring $a[] = {\"rx\", \"ry\", \"rz\"};\nundoInfo -ock;\nfor ($o in `ls -sl -tr`)\n    for ($x in $a) catchQuiet(`setAttr ($o + \".\" + $x) 0`);\nundoInfo -cck;\n}" 
         -optionBox 0
         -header 0
         -enable 1
@@ -39,7 +39,7 @@
         -echoCommand 0
         -italicized 0
         -boldFont 1
-        -sourceType "python" 
+        -sourceType "mel" 
         -longDivider 1
         menuEditorMenuItem2;
 
@@ -48,7 +48,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "\"\"\"\nReset Scale\nSets scale X/Y/Z of the selected objects back to their defaults (1).\nLocked channels and channels driven by constraints or expressions are skipped.\n\"\"\"\nimport maya.cmds as cmds\n\n\ndef _settable(plug):\n    \"\"\"Skip locked channels and channels driven by something other than keys.\"\"\"\n    try:\n        if cmds.getAttr(plug, lock=True):\n            return False\n    except Exception:\n        return False\n    src = cmds.listConnections(plug, source=True, destination=False, skipConversionNodes=True) or []\n    return all(cmds.nodeType(s).startswith(\"animCurve\") for s in src)\n\n\ndef _reset(plugs):\n    \"\"\"Set each node.attr to its default value. Returns how many changed.\"\"\"\n    done = 0\n    cmds.undoInfo(openChunk=True, chunkName=\"resetScale\")\n    try:\n        for plug in plugs:\n            node, attr = plug.split(\".\", 1)\n            try:\n                default = cmds.attributeQuery(attr, node=node, listDefault=True)\n            except Exception:\n                continue\n            if not default or not _settable(plug):\n                continue\n            try:\n                cmds.setAttr(plug, default[0])\n                done += 1\n            except Exception:\n                pass  # string, matrix or other non-numeric channel\n    finally:\n        cmds.undoInfo(closeChunk=True)\n    return done\n\n\nCHANNELS = [\"sx\", \"sy\", \"sz\"]\n\nnodes = cmds.ls(selection=True, transforms=True) or []\nif not nodes:\n    cmds.warning(\"Select the controls to reset.\")\nelse:\n    n = _reset([\"%s.%s\" % (node, a) for node in nodes for a in CHANNELS])\n    print(\"Reset Scale: reset %d channel(s) on %d object(s).\" % (n, len(nodes)))" 
+        -command "{\nstring $a[] = {\"sx\", \"sy\", \"sz\"};\nundoInfo -ock;\nfor ($o in `ls -sl -tr`)\n    for ($x in $a) catchQuiet(`setAttr ($o + \".\" + $x) 1`);\nundoInfo -cck;\n}" 
         -optionBox 0
         -header 0
         -enable 1
@@ -61,7 +61,7 @@
         -echoCommand 0
         -italicized 0
         -boldFont 1
-        -sourceType "python" 
+        -sourceType "mel" 
         -longDivider 1
         menuEditorMenuItem3;
 
@@ -70,7 +70,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "\"\"\"\nReset All Xforms\nResets translate, rotate and scale of the selected objects to their defaults.\nLocked channels and channels driven by constraints or expressions are skipped.\n\"\"\"\nimport maya.cmds as cmds\n\n\ndef _settable(plug):\n    \"\"\"Skip locked channels and channels driven by something other than keys.\"\"\"\n    try:\n        if cmds.getAttr(plug, lock=True):\n            return False\n    except Exception:\n        return False\n    src = cmds.listConnections(plug, source=True, destination=False, skipConversionNodes=True) or []\n    return all(cmds.nodeType(s).startswith(\"animCurve\") for s in src)\n\n\ndef _reset(plugs):\n    \"\"\"Set each node.attr to its default value. Returns how many changed.\"\"\"\n    done = 0\n    cmds.undoInfo(openChunk=True, chunkName=\"resetTRS\")\n    try:\n        for plug in plugs:\n            node, attr = plug.split(\".\", 1)\n            try:\n                default = cmds.attributeQuery(attr, node=node, listDefault=True)\n            except Exception:\n                continue\n            if not default or not _settable(plug):\n                continue\n            try:\n                cmds.setAttr(plug, default[0])\n                done += 1\n            except Exception:\n                pass  # string, matrix or other non-numeric channel\n    finally:\n        cmds.undoInfo(closeChunk=True)\n    return done\n\n\nCHANNELS = [\"tx\", \"ty\", \"tz\", \"rx\", \"ry\", \"rz\", \"sx\", \"sy\", \"sz\"]\n\nnodes = cmds.ls(selection=True, transforms=True) or []\nif not nodes:\n    cmds.warning(\"Select the controls to reset.\")\nelse:\n    n = _reset([\"%s.%s\" % (node, a) for node in nodes for a in CHANNELS])\n    print(\"Reset All Xforms: reset %d channel(s) on %d object(s).\" % (n, len(nodes)))" 
+        -command "{\nstring $a[] = {\"tx\", \"ty\", \"tz\", \"rx\", \"ry\", \"rz\", \"sx\", \"sy\", \"sz\"};\nfloat $v[] = {0, 0, 0, 0, 0, 0, 1, 1, 1};\nundoInfo -ock;\nfor ($o in `ls -sl -tr`)\n    for ($i = 0; $i < 9; $i++) catchQuiet(`setAttr ($o + \".\" + $a[$i]) $v[$i]`);\nundoInfo -cck;\n}" 
         -optionBox 0
         -header 0
         -enable 1
@@ -83,7 +83,7 @@
         -echoCommand 0
         -italicized 0
         -boldFont 1
-        -sourceType "python" 
+        -sourceType "mel" 
         -longDivider 1
         menuEditorMenuItem4;
 
@@ -92,7 +92,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "\"\"\"\nReset Selected Channels\nResets whatever channels are highlighted in the Channel Box to their default\nvalues, on every selected object. Works for any attribute, custom ones on\nrig controls included (an IK/FK switch goes back to its default, a \"space\"\nenum back to its first value, etc.), and for shape / history / output\nchannels highlighted in the lower sections of the Channel Box.\nNothing highlighted? Every keyable channel of the selection is reset instead,\nsame as Reset Pose.\n\"\"\"\nimport maya.cmds as cmds\n\n\ndef _settable(plug):\n    \"\"\"Skip locked channels and channels driven by something other than keys.\"\"\"\n    try:\n        if cmds.getAttr(plug, lock=True):\n            return False\n    except Exception:\n        return False\n    src = cmds.listConnections(plug, source=True, destination=False, skipConversionNodes=True) or []\n    return all(cmds.nodeType(s).startswith(\"animCurve\") for s in src)\n\n\ndef _reset(plugs):\n    \"\"\"Set each node.attr to its default value. Returns how many changed.\"\"\"\n    done = 0\n    cmds.undoInfo(openChunk=True, chunkName=\"resetSelectedChannels\")\n    try:\n        for plug in plugs:\n            node, attr = plug.split(\".\", 1)\n            try:\n                default = cmds.attributeQuery(attr, node=node, listDefault=True)\n            except Exception:\n                continue\n            if not default or not _settable(plug):\n                continue\n            try:\n                cmds.setAttr(plug, default[0])\n                done += 1\n            except Exception:\n                pass  # string, matrix or other non-numeric channel\n    finally:\n        cmds.undoInfo(closeChunk=True)\n    return done\n\n\nCB = \"mainChannelBox\"\nSECTIONS = [  # (highlighted attributes flag, objects shown in that section flag)\n    (\"selectedMainAttributes\", \"mainObjectList\"),\n    (\"selectedShapeAttributes\", \"shapeObjectList\"),\n    (\"selectedHistoryAttributes\", \"historyObjectList\"),\n    (\"selectedOutputAttributes\", \"outputObjectList\"),\n]\n\nplugs = []\nfor attrs_flag, objs_flag in SECTIONS:\n    attrs = cmds.channelBox(CB, q=True, **{attrs_flag: True}) or []\n    objs = cmds.channelBox(CB, q=True, **{objs_flag: True}) or []\n    plugs += [\"%s.%s\" % (o, a) for o in objs for a in attrs if cmds.attributeQuery(a, node=o, exists=True)]\n\nif plugs:\n    n = _reset(plugs)\n    print(\"Reset Selected Channels: reset %d channel(s).\" % n)\nelse:\n    nodes = cmds.ls(selection=True) or []\n    if not nodes:\n        cmds.warning(\"Select objects, and optionally highlight channels in the Channel Box.\")\n    else:\n        plugs = [\"%s.%s\" % (o, a) for o in nodes for a in (cmds.listAttr(o, keyable=True, unlocked=True) or [])]\n        n = _reset(plugs)\n        print(\"Reset Selected Channels: nothing highlighted, reset all %d keyable channel(s).\" % n)" 
+        -command "{\nstring $af[] = {\"-sma\", \"-ssa\", \"-sha\", \"-soa\"};\nstring $of[] = {\"-mol\", \"-sol\", \"-hol\", \"-ool\"};\nstring $o[];\nstring $a[];\nfor ($i = 0; $i < 4; $i++) {\n    string $attrs[] = eval(\"channelBox -q \" + $af[$i] + \" mainChannelBox\");\n    string $objs[] = eval(\"channelBox -q \" + $of[$i] + \" mainChannelBox\");\n    for ($n in $objs)\n        for ($x in $attrs)\n            if (`attributeQuery -ex -n $n $x`) { $o[size($o)] = $n; $a[size($a)] = $x; }\n}\nif (!size($o))\n    for ($n in `ls -sl`)\n        for ($x in `listAttr -k -u $n`) { $o[size($o)] = $n; $a[size($a)] = $x; }\nundoInfo -ock;\nfor ($i = 0; $i < size($o); $i++) {\n    float $d[] = `attributeQuery -ld -n $o[$i] $a[$i]`;\n    if (size($d)) catchQuiet(`setAttr ($o[$i] + \".\" + $a[$i]) $d[0]`);\n}\nundoInfo -cck;\n}" 
         -optionBox 0
         -header 0
         -enable 1
@@ -105,7 +105,7 @@
         -echoCommand 0
         -italicized 0
         -boldFont 1
-        -sourceType "python" 
+        -sourceType "mel" 
         -longDivider 1
         menuEditorMenuItem5;
 
@@ -114,7 +114,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "// Clear Channel Box Selection\n// Un-highlights all channels in the Channel Box (the selection itself stays).\nchannelBox -edit -select \"\" mainChannelBox;" 
+        -command "channelBox -e -select \"\" mainChannelBox;" 
         -optionBox 0
         -header 0
         -enable 1
@@ -136,7 +136,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "\"\"\"\nReset Pose\nResets every keyable channel of the selected objects to its default value:\ntranslate, rotate, scale, and custom attributes on rig controls.\n\"\"\"\nimport maya.cmds as cmds\n\n\ndef _settable(plug):\n    \"\"\"Skip locked channels and channels driven by something other than keys.\"\"\"\n    try:\n        if cmds.getAttr(plug, lock=True):\n            return False\n    except Exception:\n        return False\n    src = cmds.listConnections(plug, source=True, destination=False, skipConversionNodes=True) or []\n    return all(cmds.nodeType(s).startswith(\"animCurve\") for s in src)\n\n\ndef _reset(plugs):\n    \"\"\"Set each node.attr to its default value. Returns how many changed.\"\"\"\n    done = 0\n    cmds.undoInfo(openChunk=True, chunkName=\"resetPose\")\n    try:\n        for plug in plugs:\n            node, attr = plug.split(\".\", 1)\n            try:\n                default = cmds.attributeQuery(attr, node=node, listDefault=True)\n            except Exception:\n                continue\n            if not default or not _settable(plug):\n                continue\n            try:\n                cmds.setAttr(plug, default[0])\n                done += 1\n            except Exception:\n                pass  # string, matrix or other non-numeric channel\n    finally:\n        cmds.undoInfo(closeChunk=True)\n    return done\n\n\nnodes = cmds.ls(selection=True) or []\nif not nodes:\n    cmds.warning(\"Select the controls to reset.\")\nelse:\n    plugs = [\"%s.%s\" % (o, a) for o in nodes for a in (cmds.listAttr(o, keyable=True, unlocked=True) or [])]\n    n = _reset(plugs)\n    print(\"Reset Pose: reset %d channel(s) on %d object(s).\" % (n, len(nodes)))" 
+        -command "{\nundoInfo -ock;\nfor ($o in `ls -sl`)\n    for ($x in `listAttr -k -u $o`) {\n        float $d[] = `attributeQuery -ld -n $o $x`;\n        if (size($d)) catchQuiet(`setAttr ($o + \".\" + $x) $d[0]`);\n    }\nundoInfo -cck;\n}" 
         -optionBox 0
         -header 0
         -enable 1
@@ -148,7 +148,7 @@
         -echoCommand 0
         -italicized 0
         -boldFont 1
-        -sourceType "python" 
+        -sourceType "mel" 
         -longDivider 1
         menuEditorMenuItem7;
 
@@ -157,7 +157,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "// Reset Pivot\n// Puts the move/rotate manipulator pivot back where it belongs after you moved\n// it with D / Insert or a custom pivot.\nmanipPivot -reset;" 
+        -command "manipPivot -reset;" 
         -optionBox 0
         -header 0
         -enable 1

@@ -4,7 +4,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "\"\"\"\nFlip Average\nGraph Editor: flips selected keys (value * -1) around the average value of the\nselected keys, so the curve mirrors over its own center.\nWorks per curve. Tangents flip with the values.\n\nSet USE_MIDPOINT = True to pivot on (min + max) / 2 instead of the mean.\nThat's a truer \"center\" if your keys are bunched up on one side.\n\"\"\"\nimport maya.cmds as cmds\n\nUSE_MIDPOINT = False\n\n\ndef flip_average():\n    curves = cmds.keyframe(q=True, selected=True, name=True) or []\n    if not curves:\n        cmds.warning(\"Select some keys in the Graph Editor first.\")\n        return\n\n    cmds.undoInfo(openChunk=True, chunkName=\"flipAverage\")\n    try:\n        for crv in curves:\n            sel_times = cmds.keyframe(crv, q=True, selected=True, timeChange=True) or []\n            sel_values = cmds.keyframe(crv, q=True, selected=True, valueChange=True) or []\n            if not sel_times:\n                continue\n\n            if USE_MIDPOINT:\n                anchor = (min(sel_values) + max(sel_values)) / 2.0\n            else:\n                anchor = sum(sel_values) / float(len(sel_values))\n\n            for t in sel_times:\n                cmds.scaleKey(\n                    crv,\n                    time=(t, t),\n                    timeScale=1,\n                    timePivot=0,\n                    valueScale=-1,\n                    valuePivot=anchor,\n                )\n    finally:\n        cmds.undoInfo(closeChunk=True)\n\n\nflip_average()" 
+        -command "{\nundoInfo -ock;\nfor ($c in `keyframe -q -sl -n`) {\n    int $i[] = sort(`keyframe -q -sl -iv $c`);\n    float $v = 0;\n    for ($x in `keyframe -q -sl -vc $c`) $v += $x;\n    $v /= size($i);\n    for ($k in $i) scaleKey -index $k -vs -1 -vp $v $c;\n}\nundoInfo -cck;\n}" 
         -optionBox 0
         -header 0
         -enable 1
@@ -17,7 +17,7 @@
         -echoCommand 0
         -italicized 0
         -boldFont 1
-        -sourceType "python" 
+        -sourceType "mel" 
         -longDivider 1
         menuEditorMenuItem1;
 
@@ -26,7 +26,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "\"\"\"\nFlip Left\nGraph Editor: flips selected keys (value * -1) around the nearest key to the\nLEFT of the selection. If there is no key outside the selection on the left,\nit pivots on the leftmost selected key instead.\nWorks per curve. Tangents flip with the values.\n\"\"\"\nimport maya.cmds as cmds\n\n\ndef flip_left():\n    curves = cmds.keyframe(q=True, selected=True, name=True) or []\n    if not curves:\n        cmds.warning(\"Select some keys in the Graph Editor first.\")\n        return\n\n    cmds.undoInfo(openChunk=True, chunkName=\"flipLeft\")\n    try:\n        for crv in curves:\n            sel_times = cmds.keyframe(crv, q=True, selected=True, timeChange=True) or []\n            if not sel_times:\n                continue\n\n            first = min(sel_times)\n            all_times = cmds.keyframe(crv, q=True, timeChange=True) or []\n\n            # nearest key left of the selection, else the leftmost selected key\n            left = [t for t in all_times if t < first - 1e-6]\n            anchor_time = max(left) if left else first\n            anchor = cmds.keyframe(\n                crv, q=True, time=(anchor_time, anchor_time), valueChange=True\n            )[0]\n\n            for t in sel_times:\n                cmds.scaleKey(\n                    crv,\n                    time=(t, t),\n                    timeScale=1,\n                    timePivot=0,\n                    valueScale=-1,\n                    valuePivot=anchor,\n                )\n    finally:\n        cmds.undoInfo(closeChunk=True)\n\n\nflip_left()" 
+        -command "{\nundoInfo -ock;\nfor ($c in `keyframe -q -sl -n`) {\n    int $i[] = sort(`keyframe -q -sl -iv $c`);\n    int $a = max($i[0] - 1, 0);\n    float $vs[] = `keyframe -q -index $a -vc $c`;\n    float $v = $vs[0];\n    for ($k in $i) scaleKey -index $k -vs -1 -vp $v $c;\n}\nundoInfo -cck;\n}" 
         -optionBox 0
         -header 0
         -enable 1
@@ -39,7 +39,7 @@
         -echoCommand 0
         -italicized 0
         -boldFont 1
-        -sourceType "python" 
+        -sourceType "mel" 
         -longDivider 1
         menuEditorMenuItem2;
 
@@ -48,7 +48,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "\"\"\"\nFlip Right\nGraph Editor: flips selected keys (value * -1) around the nearest key to the\nRIGHT of the selection. If there is no key outside the selection on the right,\nit pivots on the rightmost selected key instead.\nWorks per curve. Tangents flip with the values.\n\"\"\"\nimport maya.cmds as cmds\n\n\ndef flip_right():\n    curves = cmds.keyframe(q=True, selected=True, name=True) or []\n    if not curves:\n        cmds.warning(\"Select some keys in the Graph Editor first.\")\n        return\n\n    cmds.undoInfo(openChunk=True, chunkName=\"flipRight\")\n    try:\n        for crv in curves:\n            sel_times = cmds.keyframe(crv, q=True, selected=True, timeChange=True) or []\n            if not sel_times:\n                continue\n\n            last = max(sel_times)\n            all_times = cmds.keyframe(crv, q=True, timeChange=True) or []\n\n            # nearest key right of the selection, else the rightmost selected key\n            right = [t for t in all_times if t > last + 1e-6]\n            anchor_time = min(right) if right else last\n            anchor = cmds.keyframe(\n                crv, q=True, time=(anchor_time, anchor_time), valueChange=True\n            )[0]\n\n            for t in sel_times:\n                cmds.scaleKey(\n                    crv,\n                    time=(t, t),\n                    timeScale=1,\n                    timePivot=0,\n                    valueScale=-1,\n                    valuePivot=anchor,\n                )\n    finally:\n        cmds.undoInfo(closeChunk=True)\n\n\nflip_right()" 
+        -command "{\nundoInfo -ock;\nfor ($c in `keyframe -q -sl -n`) {\n    int $i[] = sort(`keyframe -q -sl -iv $c`);\n    int $a = min($i[size($i) - 1] + 1, `keyframe -q -kc $c` - 1);\n    float $vs[] = `keyframe -q -index $a -vc $c`;\n    float $v = $vs[0];\n    for ($k in $i) scaleKey -index $k -vs -1 -vp $v $c;\n}\nundoInfo -cck;\n}" 
         -optionBox 0
         -header 0
         -enable 1
@@ -61,7 +61,7 @@
         -echoCommand 0
         -italicized 0
         -boldFont 1
-        -sourceType "python" 
+        -sourceType "mel" 
         -longDivider 1
         menuEditorMenuItem3;
 
@@ -70,7 +70,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "// Auto Tangent\n// Graph Editor: sets the in and out tangents of the selected keys to Auto.\n{\n    if (`keyframe -q -selected -keyframeCount` == 0)\n        warning \"Select some keys in the Graph Editor first.\";\n    else\n        keyTangent -edit -inTangentType auto -outTangentType auto;\n}" 
+        -command "if (`keyframe -q -sl -kc`) keyTangent -itt auto -ott auto;" 
         -optionBox 0
         -header 0
         -enable 1
@@ -92,7 +92,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "// Step Tangent\n// Graph Editor: sets the OUT tangent of the selected keys to Step.\n// In tangents are left alone, since Maya only steps on the out side.\n{\n    if (`keyframe -q -selected -keyframeCount` == 0)\n        warning \"Select some keys in the Graph Editor first.\";\n    else\n        keyTangent -edit -outTangentType step;\n}" 
+        -command "if (`keyframe -q -sl -kc`) keyTangent -ott step;" 
         -optionBox 0
         -header 0
         -enable 1
@@ -114,7 +114,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "// Flat Tangent\n// Graph Editor: sets the in and out tangents of the selected keys to Flat.\n{\n    if (`keyframe -q -selected -keyframeCount` == 0)\n        warning \"Select some keys in the Graph Editor first.\";\n    else\n        keyTangent -edit -inTangentType flat -outTangentType flat;\n}" 
+        -command "if (`keyframe -q -sl -kc`) keyTangent -itt flat -ott flat;" 
         -optionBox 0
         -header 0
         -enable 1
@@ -136,7 +136,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "// Buffer Snap\n// Graph Editor: snapshots the current shape of the selected curves into Maya's\n// buffer curve, so you can edit and compare against the original.\n// Also turns on \"Show Buffer Curves\" in the Graph Editor.\n//\n// Works on selected keys if there are any, otherwise on selected objects.\n//\n// $mode = \"store\"  -> save a new buffer (default)\n// $mode = \"swap\"   -> swap the curve with its buffer (flip back to the old version)\n{\n    string $mode = \"store\";\n    if (`keyframe -q -selected -keyframeCount` == 0 && size(`ls -selection`) == 0) {\n        warning \"Select some keys or objects first.\";\n    } else {\n        if ($mode == \"swap\")\n            bufferCurve -animation \"keysOrObjects\" -swap;\n        else\n            bufferCurve -animation \"keysOrObjects\" -overwrite true;\n        // make the buffer visible (editor name can differ, so don't die on it)\n        catchQuiet(`animCurveEditor -edit -showBufferCurves \"on\" graphEditor1GraphEd`);\n    }\n}" 
+        -command "bufferCurve -animation \"keysOrObjects\" -overwrite true;\ncatchQuiet(`animCurveEditor -e -showBufferCurves \"on\" graphEditor1GraphEd`);" 
         -optionBox 0
         -header 0
         -enable 1
@@ -158,7 +158,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "// Linear Tangent\n// Graph Editor: sets the in and out tangents of the selected keys to Linear.\n{\n    if (`keyframe -q -selected -keyframeCount` == 0)\n        warning \"Select some keys in the Graph Editor first.\";\n    else\n        keyTangent -edit -inTangentType linear -outTangentType linear;\n}" 
+        -command "if (`keyframe -q -sl -kc`) keyTangent -itt linear -ott linear;" 
         -optionBox 0
         -header 0
         -enable 1
@@ -180,7 +180,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "// Set Auto Global\n// Sets the default tangent type for NEW keys to Auto (in and out).\n// Does not touch existing keys.\n{\n    keyTangent -global -inTangentType auto -outTangentType auto;\n    inViewMessage -amg \"Default tangents: <hl>Auto</hl>\" -pos midCenter -fade;\n}" 
+        -command "keyTangent -g -itt auto -ott auto;\ninViewMessage -amg \"Default tangents: <hl>Auto</hl>\" -pos midCenter -fade;" 
         -optionBox 0
         -header 0
         -enable 1
@@ -201,7 +201,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "// Set Step Global\n// Sets the default tangent type for NEW keys to Step (out) with a Flat in tangent.\n// Maya has no step on the in side, so Flat is used there. Change \"flat\" below\n// if you want something else. Does not touch existing keys.\n{\n    keyTangent -global -inTangentType flat -outTangentType step;\n    inViewMessage -amg \"Default tangents: <hl>Step</hl>\" -pos midCenter -fade;\n}" 
+        -command "keyTangent -g -itt flat -ott step;\ninViewMessage -amg \"Default tangents: <hl>Step</hl>\" -pos midCenter -fade;" 
         -optionBox 0
         -header 0
         -enable 1
@@ -222,7 +222,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "// Set Flat Global\n// Sets the default tangent type for NEW keys to Flat (in and out).\n// Does not touch existing keys.\n{\n    keyTangent -global -inTangentType flat -outTangentType flat;\n    inViewMessage -amg \"Default tangents: <hl>Flat</hl>\" -pos midCenter -fade;\n}" 
+        -command "keyTangent -g -itt flat -ott flat;\ninViewMessage -amg \"Default tangents: <hl>Flat</hl>\" -pos midCenter -fade;" 
         -optionBox 0
         -header 0
         -enable 1
@@ -263,7 +263,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "// Select Left Tangent\n// Graph Editor: swaps your key selection for the in (left) tangent handles of\n// those same keys, so you can drag or scale just that side.\n{\n    string $curves[] = `keyframe -q -name -sl`;\n    if (size($curves) == 0) {\n        warning \"Select some keys in the Graph Editor first.\";\n    } else {\n        string $cmd = \"selectKey -clear; \";\n        for ($c in $curves) {\n            int $indices[] = `keyframe -q -iv -sl $c`;\n            for ($i in $indices) {\n                $cmd += \"selectKey -add -index \" + $i + \" -inTangent \" + $c + \"; \";\n            }\n        }\n        eval($cmd);\n    }\n}" 
+        -command "{\nstring $cmd = \"selectKey -clear; \";\nfor ($c in `keyframe -q -n -sl`)\n    for ($i in `keyframe -q -iv -sl $c`)\n        $cmd += \"selectKey -add -index \" + $i + \" -inTangent \" + $c + \"; \";\neval($cmd);\n}" 
         -optionBox 0
         -header 0
         -enable 1
@@ -284,7 +284,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "// Select Right Tangent\n// Graph Editor: swaps your key selection for the out (right) tangent handles of\n// those same keys, so you can drag or scale just that side.\n{\n    string $curves[] = `keyframe -q -name -sl`;\n    if (size($curves) == 0) {\n        warning \"Select some keys in the Graph Editor first.\";\n    } else {\n        string $cmd = \"selectKey -clear; \";\n        for ($c in $curves) {\n            int $indices[] = `keyframe -q -iv -sl $c`;\n            for ($i in $indices) {\n                $cmd += \"selectKey -add -index \" + $i + \" -outTangent \" + $c + \"; \";\n            }\n        }\n        eval($cmd);\n    }\n}" 
+        -command "{\nstring $cmd = \"selectKey -clear; \";\nfor ($c in `keyframe -q -n -sl`)\n    for ($i in `keyframe -q -iv -sl $c`)\n        $cmd += \"selectKey -add -index \" + $i + \" -outTangent \" + $c + \"; \";\neval($cmd);\n}" 
         -optionBox 0
         -header 0
         -enable 1
@@ -325,7 +325,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "// Splice Keys\n// Adds a key at the current frame on the curves you're working on, without\n// changing the curve's shape. Like holding I in the Graph Editor, but in one go\n// at the time slider's position.\n//\n// Which curves get a key:\n//   1. curves that have selected keys in the Graph Editor, or else\n//   2. curves highlighted in the Graph Editor's channel list, or else\n//   3. every animated channel on the selected objects.\n// Curves that already have a key on this frame are left alone.\n// The new keys end up selected, and one Ctrl+Z undoes the whole thing.\nglobal proc spliceKeys() {\n    float $t = `currentTime -q`;\n    string $curves[] = {};\n    string $source = \"\";\n\n    // 1. Check curves with selected keys\n    $curves = `keyframe -q -selected -name`;\n    if (size($curves) > 0) {\n        $source = \"curves with selected keys\";\n    } else {\n        // 2. Check highlighted Graph Editor channels\n        if (`selectionConnection -exists \"graphEditor1FromOutliner\"`) {\n            string $channels[] = `selectionConnection -q -object \"graphEditor1FromOutliner\"`;\n            if (size($channels) > 0) {\n                $curves = `keyframe -q -name $channels`;\n                if (size($curves) > 0) {\n                    $source = \"highlighted Graph Editor channels\";\n                }\n            }\n        }\n        // 3. Fallback to animated channels on the object selection\n        if (size($curves) == 0) {\n            string $sel[] = `ls -selection`;\n            if (size($sel) > 0) {\n                $curves = `keyframe -q -name $sel`;\n            }\n            $source = \"animated channels on the selection\";\n        }\n    }\n\n    // Deduplicate and sort\n    $curves = stringArrayRemoveDuplicates($curves);\n    $curves = `sort $curves`;\n\n    if (size($curves) == 0) {\n        warning \"Splice Keys: select keys, curves or animated objects first.\";\n        return;\n    }\n\n    string $added[] = {};\n    int $skipped = 0;\n\n    // MEL has no try/finally, so nothing between open and close may throw:\n    // an error here would leave the undo chunk open and break Ctrl+Z.\n    // Every setKeyframe is wrapped in catchQuiet for that reason.\n    undoInfo -openChunk -chunkName \"spliceKeys\";\n    for ($crv in $curves) {\n        if (`keyframe -q -time ($t + \":\" + $t) -keyframeCount $crv` > 0) {\n            $skipped++;\n            continue;\n        }\n        if (catchQuiet(`setKeyframe -insert -time $t $crv`)) {\n            // fall back to keying the channel the curve drives\n            string $plugs[] = `listConnections -plugs true -source false -destination true ($crv + \".output\")`;\n            if (size($plugs) == 0) {\n                continue;\n            }\n            if (catchQuiet(`setKeyframe -insert -time $t $plugs[0]`)) {\n                continue;\n            }\n        }\n        $added[size($added)] = $crv;\n    }\n\n    if (size($added) > 0) {\n        selectKey -clear;\n        for ($crv in $added) {\n            selectKey -add -keyframe -time ($t + \":\" + $t) $crv;\n        }\n    }\n    undoInfo -closeChunk;\n\n    print (\"Splice Keys: added \" + size($added) + \" key(s) at frame \" + $t + \" on \" + $source + \" (\" + $skipped + \" already had a key).\\n\");\n}\n\nspliceKeys();" 
+        -command "{\nfloat $t = `currentTime -q`;\nstring $c[] = `keyframe -q -sl -n`;\nif (!size($c) && `selectionConnection -ex graphEditor1FromOutliner`) {\n    string $ch[] = `selectionConnection -q -obj graphEditor1FromOutliner`;\n    if (size($ch)) $c = `keyframe -q -n $ch`;\n}\nif (!size($c)) $c = `keyframe -q -n`;\nstring $p[];\nif (size($c)) $p = stringArrayRemoveDuplicates(`listConnections -p 1 -s 0 -d 1 $c`);\nif (size($p)) {\n    undoInfo -ock;\n    setKeyframe -i -t $t $p;\n    selectKey -k -t $t $p;\n    undoInfo -cck;\n}\n}" 
         -optionBox 0
         -header 0
         -enable 1
@@ -346,7 +346,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "\"\"\"\nFlop Keys\nFlops (mirrors in time, along X) your selected keys in the Graph Editor, per curve: the\nfirst and last selected keys swap frames, and the selected keys in between\nreverse order. Select two keys and they trade places in time. Each key keeps\nits value, and its tangents are mirrored so that stretch plays backwards.\n\nOnly selected keys move. Unselected keys stay exactly where they are. If a\nflopped key would land on a frame where an unselected key already sits, that\ncurve is skipped with a warning instead of overwriting the key.\nOne Ctrl+Z undoes the whole thing.\n\"\"\"\nimport maya.cmds as cmds\n\n\ndef _q(crv, t, **flag):\n    return cmds.keyTangent(crv, q=True, time=(t, t), **flag)[0]\n\n\ndef _flop_curve(crv, times):\n    start, end = min(times), max(times)\n    target = dict((t, start + end - t) for t in times)\n    unselected = set(cmds.keyframe(crv, q=True, timeChange=True) or []) - set(times)\n    clash = [target[t] for t in times if target[t] in unselected]\n    if clash:\n        cmds.warning(\"Flop Keys: skipped %s, an unselected key sits on frame %g.\"\n                     % (crv, clash[0]))\n        return False\n\n    weighted = cmds.keyTangent(crv, q=True, weightedTangents=True)[0]\n    info = {}\n    for t in times:\n        info[t] = {\n            \"inAngle\": _q(crv, t, inAngle=True), \"outAngle\": _q(crv, t, outAngle=True),\n            \"inType\": _q(crv, t, inTangentType=True), \"outType\": _q(crv, t, outTangentType=True),\n            \"lock\": _q(crv, t, lock=True),\n        }\n        if weighted:\n            info[t][\"inWeight\"] = _q(crv, t, inWeight=True)\n            info[t][\"outWeight\"] = _q(crv, t, outWeight=True)\n            info[t][\"weightLock\"] = _q(crv, t, weightLock=True)\n\n    # Park the selected keys past the end of the curve, then drop each one on\n    # its mirrored frame, so no key ever lands on another while moving.\n    # option=\"over\" lets a key travel past its neighbours; Maya's default\n    # move refuses that (\"Cannot move keys\").\n    last = max(cmds.keyframe(crv, q=True, timeChange=True))\n    park = last - start + 1000.0\n    for t in sorted(times, reverse=True):\n        cmds.keyframe(crv, e=True, time=(t, t), timeChange=t + park,\n                      absolute=True, option=\"over\")\n    for t in sorted(times, key=lambda x: target[x]):\n        cmds.keyframe(crv, e=True, time=(t + park, t + park), timeChange=target[t],\n                      absolute=True, option=\"over\")\n\n    # Mirror the tangents: what came in now goes out, and slopes flip sign.\n    for t in times:\n        nt, k = target[t], info[t]\n        when = (nt, nt)\n        cmds.keyTangent(crv, e=True, time=when, lock=False)\n        if weighted:\n            cmds.keyTangent(crv, e=True, time=when, weightLock=False)\n        cmds.keyTangent(crv, e=True, time=when, inTangentType=k[\"outType\"],\n                        outTangentType=k[\"inType\"])\n        if k[\"outType\"] == \"fixed\":\n            cmds.keyTangent(crv, e=True, time=when, inAngle=-k[\"outAngle\"])\n        if k[\"inType\"] == \"fixed\":\n            cmds.keyTangent(crv, e=True, time=when, outAngle=-k[\"inAngle\"])\n        if weighted:\n            cmds.keyTangent(crv, e=True, time=when, inWeight=k[\"outWeight\"],\n                            outWeight=k[\"inWeight\"])\n            cmds.keyTangent(crv, e=True, time=when, weightLock=k[\"weightLock\"])\n        cmds.keyTangent(crv, e=True, time=when, lock=k[\"lock\"])\n    return True\n\n\ndef flop_keys():\n    curves = cmds.keyframe(q=True, selected=True, name=True) or []\n    if not curves:\n        cmds.warning(\"Flop Keys: select some keys in the Graph Editor first.\")\n        return\n\n    done = {}\n    cmds.undoInfo(openChunk=True, chunkName=\"flopKeys\")\n    try:\n        for crv in sorted(set(curves)):\n            times = sorted(set(cmds.keyframe(crv, q=True, selected=True, timeChange=True) or []))\n            if len(times) >= 2 and _flop_curve(crv, times):\n                done[crv] = [min(times) + max(times) - t for t in times]\n        cmds.selectKey(clear=True)\n        for crv, new_times in done.items():\n            for t in new_times:\n                cmds.selectKey(crv, add=True, keyframe=True, time=(t, t))\n    finally:\n        cmds.undoInfo(closeChunk=True)\n\n    if done:\n        print(\"Flop Keys: flopped selected keys on %d curve(s).\" % len(done))\n    else:\n        cmds.warning(\"Flop Keys: select at least two keys on a curve.\")\n\n\nflop_keys()" 
+        -command "import maya.cmds as mc\n\nkt = mc.keyTangent\nmc.undoInfo(openChunk=True)\ntry:\n    done = {}\n    for c in set(mc.keyframe(q=True, sl=True, n=True) or []):\n        ts = sorted(set(mc.keyframe(c, q=True, sl=True, tc=True)))\n        if len(ts) < 2:\n            continue\n        a, b = ts[0], ts[-1]\n        if set(a + b - t for t in ts) & (set(mc.keyframe(c, q=True, tc=True)) - set(ts)):\n            mc.warning(\"Flop Keys: skipped %s, an unselected key is in the way.\" % c)\n            continue\n        w = kt(c, q=True, wt=True)[0]\n        info = {}\n        for t in ts:\n            q = lambda **f: kt(c, q=True, t=(t, t), **f)[0]\n            info[t] = [q(ia=True), q(oa=True), q(itt=True), q(ott=True), q(l=True),\n                       q(iw=True) if w else 0, q(ow=True) if w else 0, q(wl=True) if w else 0]\n        # park past the curve end, then drop each key on its mirrored frame\n        park = max(mc.keyframe(c, q=True, tc=True)) - a + 1000\n        for t in reversed(ts):\n            mc.keyframe(c, e=True, t=(t, t), tc=t + park, a=True, o=\"over\")\n        for t in reversed(ts):\n            mc.keyframe(c, e=True, t=(t + park, t + park), tc=a + b - t, a=True, o=\"over\")\n        for t in ts:\n            ia, oa, it, ot, lk, iw, ow, wl = info[t]\n            n = (a + b - t,) * 2\n            kt(c, e=True, t=n, l=False)\n            kt(c, e=True, t=n, itt=ot, ott=it)\n            if ot == \"fixed\":\n                kt(c, e=True, t=n, ia=-oa)\n            if it == \"fixed\":\n                kt(c, e=True, t=n, oa=-ia)\n            if w:\n                kt(c, e=True, t=n, wl=False)\n                kt(c, e=True, t=n, iw=ow, ow=iw)\n                kt(c, e=True, t=n, wl=wl)\n            kt(c, e=True, t=n, l=lk)\n        done[c] = ts\n    mc.selectKey(cl=True)\n    for c, ts in done.items():\n        for t in ts:\n            mc.selectKey(c, add=True, k=True, t=(t, t))\nfinally:\n    mc.undoInfo(closeChunk=True)" 
         -optionBox 0
         -header 0
         -enable 1
@@ -387,7 +387,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "\"\"\"\nSmart Euler Filter\nRuns Maya's Euler filter on rotation curves only.\n\nCurves come from the selected keys if there are any, otherwise from the\nselected objects. For every node it finds, it grabs ALL THREE rotate curves\n(X, Y, Z), because the filter needs the full set to work. Non-rotation curves\nare skipped. Filters the whole curve, not just the selected keys.\n\"\"\"\nimport maya.cmds as cmds\n\nROT_ATTRS = (\"rotateX\", \"rotateY\", \"rotateZ\", \"rx\", \"ry\", \"rz\")\n\n\ndef _scope_curves():\n    curves = cmds.keyframe(q=True, selected=True, name=True) or []\n    if curves:\n        return curves\n    sel = cmds.ls(selection=True)\n    return (cmds.keyframe(sel, q=True, name=True) or []) if sel else []\n\n\ndef smart_euler_filter():\n    curves = _scope_curves()\n    if not curves:\n        cmds.warning(\"Select keys or objects with animation first.\")\n        return\n\n    nodes = set()\n    for crv in set(curves):\n        plugs = cmds.listConnections(crv + \".output\", plugs=True, source=False, destination=True) or []\n        for plug in plugs:\n            node, attr = plug.split(\".\", 1)\n            if attr in ROT_ATTRS:\n                nodes.add(node)\n\n    if not nodes:\n        cmds.warning(\"No rotation curves found.\")\n        return\n\n    count = 0\n    cmds.undoInfo(openChunk=True, chunkName=\"smartEulerFilter\")\n    try:\n        for node in nodes:\n            rot_curves = []\n            for axis in \"XYZ\":\n                src = cmds.listConnections(node + \".rotate\" + axis, source=True, destination=False) or []\n                rot_curves += [c for c in src if cmds.nodeType(c).startswith(\"animCurve\")]\n            if rot_curves:\n                cmds.filterCurve(*rot_curves, filter=\"euler\")\n                count += 1\n    finally:\n        cmds.undoInfo(closeChunk=True)\n\n    print(\"Euler filtered rotation on %d node(s).\" % count)\n\n\nsmart_euler_filter()" 
+        -command "{\nstring $c[] = `keyframe -q -sl -n`;\nif (!size($c)) $c = `keyframe -q -n`;\nstring $r[];\nstring $p[];\nif (size($c)) $p = `listConnections -p 1 -s 0 -d 1 $c`;\nfor ($x in $p)\n    if (gmatch($x, \"*.rotate[XYZ]\")) {\n        string $n = plugNode($x);\n        $r = stringArrayCatenate($r, `listConnections -s 1 -d 0 -type animCurve ($n + \".rx\") ($n + \".ry\") ($n + \".rz\")`);\n    }\n$r = stringArrayRemoveDuplicates($r);\nif (size($r)) filterCurve -f euler $r;\n}" 
         -optionBox 0
         -header 0
         -enable 1
@@ -399,7 +399,7 @@
         -echoCommand 0
         -italicized 0
         -boldFont 0
-        -sourceType "python" 
+        -sourceType "mel" 
         -longDivider 1
         menuEditorMenuItem19;
 
@@ -428,7 +428,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "\"\"\"\nStatic Anim Curves\nDeletes animation curves that don't actually animate (every key has the same\nvalue). The attribute keeps its value, it just loses the curve.\n\nIf you have keys selected, only those curves are checked.\nIf not, every curve on the selected objects is checked.\nDriven key curves (set driven key) are skipped.\n\"\"\"\nimport maya.cmds as cmds\n\nTOL = 1e-5  # max value spread that still counts as static\n\n\ndef static_anim_curves():\n    sel_curves = cmds.keyframe(q=True, selected=True, name=True) or []\n    if sel_curves:\n        curves = sel_curves\n    else:\n        sel = cmds.ls(selection=True)\n        curves = (cmds.keyframe(sel, q=True, name=True) or []) if sel else []\n\n    if not curves:\n        cmds.warning(\"Select keys or objects with animation first.\")\n        return\n\n    deleted = 0\n    cmds.undoInfo(openChunk=True, chunkName=\"staticAnimCurves\")\n    try:\n        for crv in set(curves):\n            if not cmds.objExists(crv):\n                continue\n            # skip set driven keys\n            if cmds.listConnections(crv + \".input\", source=True, destination=False):\n                continue\n            vals = cmds.keyframe(crv, q=True, valueChange=True) or []\n            if vals and (max(vals) - min(vals)) < TOL:\n                cmds.delete(crv)\n                deleted += 1\n    finally:\n        cmds.undoInfo(closeChunk=True)\n\n    print(\"Deleted %d static curve(s).\" % deleted)\n\n\nstatic_anim_curves()" 
+        -command "{\nstring $c[] = `keyframe -q -sl -n`;\nif (!size($c)) $c = `keyframe -q -n`;\nundoInfo -ock;\nfor ($x in stringArrayRemoveDuplicates($c)) {\n    if (size(`listConnections -s 1 -d 0 ($x + \".input\")`)) continue;\n    float $v[] = sort(`keyframe -q -vc $x`);\n    if ($v[size($v) - 1] - $v[0] < 0.00001) delete $x;\n}\nundoInfo -cck;\n}" 
         -optionBox 0
         -header 0
         -enable 1
@@ -440,7 +440,7 @@
         -echoCommand 0
         -italicized 0
         -boldFont 0
-        -sourceType "python" 
+        -sourceType "mel" 
         -longDivider 1
         menuEditorMenuItem21;
 
@@ -449,7 +449,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "\"\"\"\nRedundant Keys\nDeletes keys that do nothing: a key is redundant when its value matches both\nneighbors and the tangents around it are flat, so removing it can't change the\ncurve shape. First and last keys on a curve are never deleted.\n\nIf you have keys selected, only those keys are checked.\nIf not, every key on the selected objects is checked.\n\"\"\"\nimport maya.cmds as cmds\n\nVALUE_TOL = 1e-4   # how close values must be to count as equal\nANGLE_TOL = 1e-3   # how close to zero a tangent angle must be to count as flat\n\n\ndef redundant_keys():\n    sel_curves = cmds.keyframe(q=True, selected=True, name=True) or []\n    use_selection = bool(sel_curves)\n    if use_selection:\n        curves = sel_curves\n    else:\n        sel = cmds.ls(selection=True)\n        curves = (cmds.keyframe(sel, q=True, name=True) or []) if sel else []\n\n    if not curves:\n        cmds.warning(\"Select keys or objects with animation first.\")\n        return\n\n    removed = 0\n    cmds.undoInfo(openChunk=True, chunkName=\"redundantKeys\")\n    try:\n        for crv in set(curves):\n            times = cmds.keyframe(crv, q=True, timeChange=True) or []\n            if len(times) < 3:\n                continue\n            vals = cmds.keyframe(crv, q=True, valueChange=True)\n            in_ang = cmds.keyTangent(crv, q=True, inAngle=True)\n            out_ang = cmds.keyTangent(crv, q=True, outAngle=True)\n\n            selected = set()\n            if use_selection:\n                selected = set(round(t, 4) for t in\n                               (cmds.keyframe(crv, q=True, selected=True, timeChange=True) or []))\n\n            to_delete = []\n            for i in range(1, len(times) - 1):\n                if use_selection and round(times[i], 4) not in selected:\n                    continue\n                if abs(vals[i] - vals[i - 1]) > VALUE_TOL or abs(vals[i] - vals[i + 1]) > VALUE_TOL:\n                    continue\n                flat = (\n                    abs(out_ang[i - 1]) <= ANGLE_TOL\n                    and abs(in_ang[i]) <= ANGLE_TOL\n                    and abs(out_ang[i]) <= ANGLE_TOL\n                    and abs(in_ang[i + 1]) <= ANGLE_TOL\n                )\n                if flat:\n                    to_delete.append(times[i])\n\n            for t in to_delete:\n                cmds.cutKey(crv, time=(t, t), clear=True)\n            removed += len(to_delete)\n    finally:\n        cmds.undoInfo(closeChunk=True)\n\n    print(\"Deleted %d redundant key(s).\" % removed)\n\n\nredundant_keys()" 
+        -command "{\nstring $c[] = `keyframe -q -sl -n`;\nint $sl = size($c);\nif (!$sl) $c = `keyframe -q -n`;\nundoInfo -ock;\nfor ($x in stringArrayRemoveDuplicates($c)) {\n    float $v[] = `keyframe -q -vc $x`;\n    float $ia[] = `keyTangent -q -ia $x`;\n    float $oa[] = `keyTangent -q -oa $x`;\n    int $s[] = `keyframe -q -iv $x`;\n    if ($sl) $s = `keyframe -q -sl -iv $x`;\n    for ($k = size($s) - 1; $k >= 0; $k--) {\n        int $i = $s[$k];\n        if ($i < 1 || $i > size($v) - 2) continue;\n        if (abs($v[$i] - $v[$i - 1]) < 0.0001 && abs($v[$i] - $v[$i + 1]) < 0.0001\n            && abs($oa[$i - 1]) + abs($ia[$i]) + abs($oa[$i]) + abs($ia[$i + 1]) < 0.001)\n            cutKey -cl -index $i $x;\n    }\n}\nundoInfo -cck;\n}" 
         -optionBox 0
         -header 0
         -enable 1
@@ -461,7 +461,7 @@
         -echoCommand 0
         -italicized 0
         -boldFont 0
-        -sourceType "python" 
+        -sourceType "mel" 
         -longDivider 1
         menuEditorMenuItem22;
 

@@ -1,0 +1,4 @@
+{
+optionVar -ca "animTools_copiedKeyTimes";
+for ($t in `keyframe -q -sl -tc`) optionVar -fva "animTools_copiedKeyTimes" $t;
+}

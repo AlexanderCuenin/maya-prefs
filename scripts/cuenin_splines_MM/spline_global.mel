@@ -1,7 +1,2 @@
-// Set Auto Global
-// Sets the default tangent type for NEW keys to Auto (in and out).
-// Does not touch existing keys.
-{
-    keyTangent -global -inTangentType auto -outTangentType auto;
-    inViewMessage -amg "Default tangents: <hl>Auto</hl>" -pos midCenter -fade;
-}
+keyTangent -g -itt auto -ott auto;
+inViewMessage -amg "Default tangents: <hl>Auto</hl>" -pos midCenter -fade;

@@ -1,4 +1,1 @@
-// Reset Pivot
-// Puts the move/rotate manipulator pivot back where it belongs after you moved
-// it with D / Insert or a custom pivot.
 manipPivot -reset;

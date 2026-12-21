@@ -1,0 +1,15 @@
+{
+string $c[] = `keyframe -q -sl -n`;
+if (!size($c)) $c = `keyframe -q -n`;
+string $p[];
+if (size($c)) $p = `listConnections -p 1 -s 0 -d 1 $c`;
+if (size($p) && `optionVar -ex "animTools_copiedKeyTimes"`) {
+    float $times[] = `optionVar -q "animTools_copiedKeyTimes"`;
+    undoInfo -ock;
+    for ($t in $times) {
+        setKeyframe -i -t $t $p;
+        selectKey -add -k -t $t $p;
+    }
+    undoInfo -cck;
+}
+}

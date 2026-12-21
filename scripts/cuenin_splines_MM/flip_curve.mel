@@ -1,0 +1,11 @@
+{
+undoInfo -ock;
+for ($c in `keyframe -q -sl -n`) {
+    int $i[] = sort(`keyframe -q -sl -iv $c`);
+    float $v = 0;
+    for ($x in `keyframe -q -sl -vc $c`) $v += $x;
+    $v /= size($i);
+    for ($k in $i) scaleKey -index $k -vs -1 -vp $v $c;
+}
+undoInfo -cck;
+}

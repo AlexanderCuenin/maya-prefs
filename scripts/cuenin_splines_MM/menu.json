@@ -5,19 +5,19 @@
       "label": "Flip Curve",
       "position": "S",
       "bold": true,
-      "script": "flip_curve.py"
+      "script": "flip_curve.mel"
     },
     {
       "label": "Flip Left",
       "position": "SW",
       "bold": true,
-      "script": "flip_left.py"
+      "script": "flip_left.mel"
     },
     {
       "label": "Flip Right",
       "position": "SE",
       "bold": true,
-      "script": "flip_right.py"
+      "script": "flip_right.mel"
     },
     {
       "label": "Spline",
@@ -89,7 +89,7 @@
     },
     {
       "label": "Euler",
-      "script": "euler.py"
+      "script": "euler.mel"
     },
     {
       "label": "separator",
@@ -97,11 +97,11 @@
     },
     {
       "label": "Kill Static Curves",
-      "script": "kill_static_curves.py"
+      "script": "kill_static_curves.mel"
     },
     {
       "label": "Kill Redundant Keys",
-      "script": "kill_redundant_keys.py"
+      "script": "kill_redundant_keys.mel"
     }
   ]
 }

@@ -1,0 +1,12 @@
+{
+string $c[] = `keyframe -q -sl -n`;
+if (!size($c)) $c = `keyframe -q -n`;
+string $p[];
+if (size($c)) $p = `listConnections -p 1 -s 0 -d 1 $c`;
+if (size($p)) {
+    undoInfo -ock;
+    bakeResults -sampleBy 1 -time (`playbackOptions -q -min` + ":" + `playbackOptions -q -max`) -preserveOutsideKeys 1 -sparseAnimCurveBake 0 $p;
+    setInfinity -pri constant -poi constant $p;
+    undoInfo -cck;
+}
+}
