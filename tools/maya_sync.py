@@ -723,6 +723,94 @@ def _sync_hotkeys(root, prefs, state, apply, log):
                 cmds.hotkeySet(want, e=True, current=True)
 
 
+# --------------------------------------------------------------------------
+# hotkeys/bindings.json: keys Claude sets up in the repo, applied on top of
+# whatever hotkey set is active (so a pushed hotkey set doesn't undo them).
+#   "commands": name -> {"mel": code} | {"file": "path/in/repo.mel"}
+#               | {"marking_menu": "menu_x"} (makes name_Press / name_Release)
+#   "keys": [{"key": "x", "shift": false, "ctrl": false, "alt": false,
+#             "press": name, "release": name}]
+# --------------------------------------------------------------------------
+BINDING_PREFIX = "cuenin_"
+BINDING_SET = "cuenin"
+
+
+def _mm_press(menu, shift, ctrl, alt):
+    return ('if (`popupMenu -exists tempMM`) { deleteUI tempMM; }\n'
+            'popupMenu -button 1 -ctl %s -alt %s -sh %s -allowOptionBoxes true '
+            '-parent `findPanelPopupParent` -mm 1 tempMM;\nsource "%s";'
+            % (str(ctrl).lower(), str(alt).lower(), str(shift).lower(), menu))
+
+
+_MM_RELEASE = 'if (`popupMenu -exists tempMM`) { deleteUI tempMM; }'
+
+
+def _binding_commands(root, spec):
+    """name -> MEL code for every runtime command the bindings need."""
+    out = {}
+    mods = {}
+    for k in spec.get("keys", []):
+        for which in ("press", "release"):
+            if k.get(which):
+                mods[k[which]] = (bool(k.get("shift")), bool(k.get("ctrl")), bool(k.get("alt")))
+    for name, info in sorted((spec.get("commands") or {}).items()):
+        if "marking_menu" in info:
+            shift, ctrl, alt = mods.get(name + "_Press", (False, False, False))
+            out[name + "_Press"] = _mm_press(info["marking_menu"], shift, ctrl, alt)
+            out[name + "_Release"] = _MM_RELEASE
+        elif "file" in info:
+            path = os.path.join(root, *info["file"].split("/"))
+            with io.open(path, "r", encoding="utf-8") as fh:
+                out[name] = fh.read().rstrip("\n")
+        else:
+            out[name] = info.get("mel", "")
+    return out
+
+
+def _sync_bindings(root, apply, log):
+    spec = _read_json(os.path.join(root, "hotkeys", "bindings.json"), {}) or {}
+    if not spec.get("keys"):
+        return
+    code = _binding_commands(root, spec)
+    current = _read_runtime_commands()
+    for name, mel_code in sorted(code.items()):
+        if (current.get(name) or {}).get("command") == mel_code:
+            continue
+        log.change("hotkey command: %s %s" % ("update" if name in current else "add", name))
+        if apply:
+            _make_runtime_command(name, {"command": mel_code, "commandLanguage": "mel",
+                                         "category": "Custom Scripts.cuenin", "annotation": name})
+    if cmds.hotkeySet(q=True, current=True) == "Maya_Default":  # locked: work on a copy
+        log.change("hotkey set: add %s (copy of Maya_Default) and make it active" % BINDING_SET)
+        if not apply:
+            return
+        if not cmds.hotkeySet(BINDING_SET, exists=True):
+            cmds.hotkeySet(BINDING_SET, source="Maya_Default")
+        cmds.hotkeySet(BINDING_SET, e=True, current=True)
+    for k in spec["keys"]:
+        mods = dict(sht=bool(k.get("shift")), ctl=bool(k.get("ctrl")), alt=bool(k.get("alt")))
+        label = "+".join([m for m, f in (("Shift", "sht"), ("Ctrl", "ctl"), ("Alt", "alt")) if mods[f]]
+                         + [k["key"].upper()])
+        for which, flag in (("press", "name"), ("release", "releaseName")):
+            rtc = k.get(which)
+            if not rtc:
+                continue
+            nc = rtc + "NameCommand"
+            try:
+                have = cmds.hotkey(k["key"], q=True, **dict(mods, **{flag: True}))
+            except Exception:
+                have = None
+            if have == nc:
+                continue
+            log.change("hotkey: %s %s -> %s" % (label, which, rtc))
+            if apply:
+                try:
+                    cmds.nameCommand(nc, annotation=rtc, command=rtc, sourceType="mel")
+                    cmds.hotkey(keyShortcut=k["key"], **dict(mods, **{flag: nc}))
+                except Exception as exc:
+                    log.warn("hotkey %s failed: %s" % (label, exc))
+
+
 def _sync_settings(prefs, apply, log):
     for name, value in sorted((prefs.get("optionvars") or {}).items()):
         mine = _read_optionvar(name)
@@ -861,6 +949,7 @@ def _run(apply, phases, offline=False, quiet=False):
             _sync_colors(_read_json(os.path.join(root, "colors.json"), {}) or {}, apply, log)
         if on.get("hotkeys", True):
             _sync_hotkeys(root, prefs, state, apply, log)
+            _sync_bindings(root, apply, log)
         if on.get("panel_layouts", True):
             _sync_panel_layouts(_read_json(os.path.join(root, "panel_layouts.json"), {}) or {}, apply, log)
         if on.get("workspaces", True) and prefs.get("active_workspace"):
@@ -1049,7 +1138,10 @@ def capture(folder=None, extra_patterns=None, include_default_menus=False, quiet
             cmds.hotkeySet(s, e=True, ex=os.path.join(hk, s + ".mhk"))
         except Exception as exc:
             print("[maya_sync] hotkey set %s not exported: %s" % (s, exc))
-    _write_json(os.path.join(hk, "runtime_commands.json"), _read_runtime_commands())
+    # cuenin_* commands come from hotkeys/bindings.json, so they aren't captured
+    _write_json(os.path.join(hk, "runtime_commands.json"),
+                dict((k, v) for k, v in _read_runtime_commands().items()
+                     if not k.startswith(BINDING_PREFIX)))
 
     patterns = CAPTURE_PATTERNS + list(extra_patterns or []) + \
         list(load_config().get("capture_patterns", []))

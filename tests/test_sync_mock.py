@@ -50,8 +50,9 @@ class FakeMaya(object):
         for pair in (intValueAppend, floatValueAppend, stringValueAppend):
             if pair: self.ov.setdefault(pair[0], []).append(pair[1]); return
     def hotkeySet(self, name=None, q=False, e=False, current=False, hotkeySetArray=False,
-                  ex=None, ip=None, delete=False, exists=False):
+                  ex=None, ip=None, delete=False, exists=False, source=None):
         if exists: return name in self.hksets
+        if source: self.hksets[name] = self.hksets[source]; return
         if q and current: return self.hkcur
         if q and hotkeySetArray: return list(self.hksets)
         if ex: open(ex, "w").write(name + "|" + self.hksets[name]); return
@@ -59,6 +60,17 @@ class FakeMaya(object):
             n, body = open(ip).read().split("|", 1); self.hksets[n] = body; return
         if delete: del self.hksets[name]; return
         if e and current: self.hkcur = name
+    keys = None
+    def nameCommand(self, name, annotation=None, command=None, sourceType=None):
+        self.namecmds = getattr(self, "namecmds", {}); self.namecmds[name] = command
+    def hotkey(self, key=None, q=False, keyShortcut=None, sht=False, ctl=False, alt=False,
+               name=None, releaseName=None):
+        if self.keys is None: self.keys = {}
+        assert self.hkcur != "Maya_Default", "Maya_Default is locked"
+        if q:
+            return self.keys.get((self.hkcur, key, sht, ctl, alt, "release" if releaseName else "press"))
+        for which, v in (("press", name), ("release", releaseName)):
+            if v: self.keys[(self.hkcur, keyShortcut, sht, ctl, alt, which)] = v
     def runTimeCommand(self, name=None, q=False, e=False, userCommandArray=False, exists=False, delete=False, **kw):
         if userCommandArray: return list(self.rtc)
         if exists: return name in self.rtc
@@ -364,6 +376,38 @@ try:
     ms.set_source_folder(None)
     assert ms.source_folder() is None
     gh.online = True
+
+    # 16. Repo key bindings: runtime commands + keys on a copy of Maya_Default
+    e = Maya(os.path.join(tmp, "E"), False)
+    use(e)
+    gh.online = True
+    gh.edit({"scripts/s/splice.mel": b"splice!",
+             "hotkeys/bindings.json": json.dumps({
+                 "commands": {"cuenin_Splice": {"file": "scripts/s/splice.mel"},
+                              "cuenin_Break": {"mel": "keyTangent -lock off;"},
+                              "cuenin_ResetMM": {"marking_menu": "menu_cuenin_reset_MM"}},
+                 "keys": [{"key": "x", "press": "cuenin_Splice"},
+                          {"key": "z", "press": "cuenin_Break"},
+                          {"key": "a", "shift": True, "press": "cuenin_ResetMM_Press",
+                           "release": "cuenin_ResetMM_Release"}]}).encode()})
+    ms.sync()
+    assert e.hkcur == "AlexKeys"  # the repo's active set gets the keys
+    assert e.rtc["cuenin_Splice"]["command"] == "splice!"
+    assert "-sh true" in e.rtc["cuenin_ResetMM_Press"]["command"]
+    assert "menu_cuenin_reset_MM" in e.rtc["cuenin_ResetMM_Press"]["command"]
+    assert e.keys[("AlexKeys", "x", False, False, False, "press")] == "cuenin_SpliceNameCommand"
+    assert e.keys[("AlexKeys", "a", True, False, False, "release")] == "cuenin_ResetMM_ReleaseNameCommand"
+    assert e.namecmds["cuenin_SpliceNameCommand"] == "cuenin_Splice"
+    assert ms.check() == [], ms.check()      # applied once, then quiet
+    gh.edit({"scripts/s/splice.mel": b"splice v2"})
+    assert any("cuenin_Splice" in c for c in ms.sync())
+    assert e.rtc["cuenin_Splice"]["command"] == "splice v2"
+    assert not any("cuenin_" in c for c in ms.push(dry_run=True))   # never pushed back
+    e.hkcur = "Maya_Default"  # a locked set: the keys go on a copy called cuenin
+    p = json.loads(gh.read("prefs.json")); p.pop("active_hotkey_set")
+    gh.edit({"prefs.json": json.dumps(p).encode()})
+    ms.sync()
+    assert e.hkcur == "cuenin" and e.keys[("cuenin", "z", False, False, False, "press")] == "cuenin_BreakNameCommand"
 
     # 11. No token -> push refuses politely
     gh.online = True
