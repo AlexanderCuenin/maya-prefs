@@ -101,6 +101,66 @@
             -longDivider 1
             menuEditorMenuItem5;
 
+        menuItem
+            -label "Spline Global" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "keyTangent -g -itt auto -ott auto;\ninViewMessage -amg \"Default tangents: <hl>Auto</hl>\" -pos midCenter -fade;" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 0
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem6;
+
+        menuItem
+            -label "Step Global" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "keyTangent -g -itt flat -ott step;\ninViewMessage -amg \"Default tangents: <hl>Step</hl>\" -pos midCenter -fade;" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 0
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem7;
+
+        menuItem
+            -label "Flat Global" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "keyTangent -g -itt flat -ott flat;\ninViewMessage -amg \"Default tangents: <hl>Flat</hl>\" -pos midCenter -fade;" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 0
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem8;
+
     setParent -m ..;
 
     menuItem
@@ -122,7 +182,7 @@
         -boldFont 1
         -sourceType "mel" 
         -longDivider 1
-        menuEditorMenuItem6;
+        menuEditorMenuItem9;
 
     menuItem
         -label "Right Tangents" 
@@ -143,7 +203,7 @@
         -boldFont 1
         -sourceType "mel" 
         -longDivider 1
-        menuEditorMenuItem7;
+        menuEditorMenuItem10;
 
     menuItem
         -label "Buffer Snap" 
@@ -164,7 +224,7 @@
         -boldFont 0
         -sourceType "mel" 
         -longDivider 1
-        menuEditorMenuItem8;
+        menuEditorMenuItem11;
 
     menuItem
         -label "Flip Left" 
@@ -185,7 +245,7 @@
         -boldFont 1
         -sourceType "mel" 
         -longDivider 1
-        menuEditorMenuItem9;
+        menuEditorMenuItem12;
 
     menuItem
         -label "Flip Curve" 
@@ -206,7 +266,7 @@
         -boldFont 1
         -sourceType "mel" 
         -longDivider 1
-        menuEditorMenuItem10;
+        menuEditorMenuItem13;
 
     menuItem
         -label "Flip Right" 
@@ -227,7 +287,7 @@
         -boldFont 1
         -sourceType "mel" 
         -longDivider 1
-        menuEditorMenuItem11;
+        menuEditorMenuItem14;
 
     menuItem
         -label "Flop Keys" 
@@ -247,7 +307,7 @@
         -boldFont 0
         -sourceType "python" 
         -longDivider 1
-        menuEditorMenuItem12;
+        menuEditorMenuItem15;
 
     menuItem
         -label "separator" 
@@ -262,90 +322,11 @@
         -allowOptionBoxes 1
         -postMenuCommandOnce 0
         -enableCommandRepeat 1
-        -italicized 0
-        -boldFont 0
-        -sourceType "mel" 
-        -longDivider 1
-        menuEditorMenuItem13;
-
-    menuItem
-        -label "Spline Global" 
-        -divider 0
-        -subMenu 0
-        -tearOff 0
-        -command "keyTangent -g -itt auto -ott auto;\ninViewMessage -amg \"Default tangents: <hl>Auto</hl>\" -pos midCenter -fade;" 
-        -optionBox 0
-        -enable 1
-        -visible 1
-        -data 0
-        -allowOptionBoxes 1
-        -postMenuCommandOnce 0
-        -enableCommandRepeat 1
-        -echoCommand 0
-        -italicized 0
-        -boldFont 0
-        -sourceType "mel" 
-        -longDivider 1
-        menuEditorMenuItem14;
-
-    menuItem
-        -label "Step Global" 
-        -divider 0
-        -subMenu 0
-        -tearOff 0
-        -command "keyTangent -g -itt flat -ott step;\ninViewMessage -amg \"Default tangents: <hl>Step</hl>\" -pos midCenter -fade;" 
-        -optionBox 0
-        -enable 1
-        -visible 1
-        -data 0
-        -allowOptionBoxes 1
-        -postMenuCommandOnce 0
-        -enableCommandRepeat 1
-        -echoCommand 0
-        -italicized 0
-        -boldFont 0
-        -sourceType "mel" 
-        -longDivider 1
-        menuEditorMenuItem15;
-
-    menuItem
-        -label "Flat Global" 
-        -divider 0
-        -subMenu 0
-        -tearOff 0
-        -command "keyTangent -g -itt flat -ott flat;\ninViewMessage -amg \"Default tangents: <hl>Flat</hl>\" -pos midCenter -fade;" 
-        -optionBox 0
-        -enable 1
-        -visible 1
-        -data 0
-        -allowOptionBoxes 1
-        -postMenuCommandOnce 0
-        -enableCommandRepeat 1
-        -echoCommand 0
         -italicized 0
         -boldFont 0
         -sourceType "mel" 
         -longDivider 1
         menuEditorMenuItem16;
-
-    menuItem
-        -label "separator" 
-        -divider 1
-        -dividerLabel "separator" 
-        -subMenu 0
-        -tearOff 0
-        -optionBox 0
-        -enable 1
-        -visible 1
-        -data 0
-        -allowOptionBoxes 1
-        -postMenuCommandOnce 0
-        -enableCommandRepeat 1
-        -italicized 0
-        -boldFont 0
-        -sourceType "mel" 
-        -longDivider 1
-        menuEditorMenuItem17;
 
     menuItem
         -label "Splice Keys" 
@@ -365,7 +346,7 @@
         -boldFont 0
         -sourceType "mel" 
         -longDivider 1
-        menuEditorMenuItem18;
+        menuEditorMenuItem17;
 
     menuItem
         -label "separator" 
@@ -384,7 +365,7 @@
         -boldFont 0
         -sourceType "mel" 
         -longDivider 1
-        menuEditorMenuItem19;
+        menuEditorMenuItem18;
 
     menuItem
         -label "Euler" 
@@ -404,7 +385,7 @@
         -boldFont 0
         -sourceType "mel" 
         -longDivider 1
-        menuEditorMenuItem20;
+        menuEditorMenuItem19;
 
     menuItem
         -label "separator" 
@@ -423,7 +404,7 @@
         -boldFont 0
         -sourceType "mel" 
         -longDivider 1
-        menuEditorMenuItem21;
+        menuEditorMenuItem20;
 
     menuItem
         -label "Kill Static Curves" 
@@ -443,7 +424,7 @@
         -boldFont 0
         -sourceType "mel" 
         -longDivider 1
-        menuEditorMenuItem22;
+        menuEditorMenuItem21;
 
     menuItem
         -label "Kill Redundant Keys" 
@@ -463,7 +444,7 @@
         -boldFont 0
         -sourceType "mel" 
         -longDivider 1
-        menuEditorMenuItem23;
+        menuEditorMenuItem22;
 
 setParent -m ..;
 
