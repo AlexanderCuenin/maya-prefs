@@ -2,10 +2,51 @@
   "file": "menu_cuenin_splines_MM.mel",
   "items": [
     {
-      "label": "Flip Curve",
-      "position": "S",
+      "label": "Tangents",
+      "position": "N",
       "bold": true,
-      "script": "flip_curve.mel"
+      "items": [
+        {
+          "label": "Spline",
+          "position": "NW",
+          "bold": true,
+          "script": "spline.mel"
+        },
+        {
+          "label": "Step",
+          "position": "N",
+          "bold": true,
+          "script": "step.mel"
+        },
+        {
+          "label": "Flat",
+          "position": "NE",
+          "bold": true,
+          "script": "flat.mel"
+        },
+        {
+          "label": "Linear",
+          "position": "W",
+          "script": "linear.mel"
+        }
+      ]
+    },
+    {
+      "label": "Left Tangents",
+      "script": "select_left_tangent.mel",
+      "position": "NW",
+      "bold": true
+    },
+    {
+      "label": "Right Tangents",
+      "script": "select_right_tangent.mel",
+      "position": "NE",
+      "bold": true
+    },
+    {
+      "label": "Buffer Snap",
+      "position": "E",
+      "script": "buffer_snap.mel"
     },
     {
       "label": "Flip Left",
@@ -14,38 +55,24 @@
       "script": "flip_left.mel"
     },
     {
+      "label": "Flip Curve",
+      "position": "S",
+      "bold": true,
+      "script": "flip_curve.mel"
+    },
+    {
       "label": "Flip Right",
       "position": "SE",
       "bold": true,
       "script": "flip_right.mel"
     },
     {
-      "label": "Spline",
-      "position": "NW",
-      "bold": true,
-      "script": "spline.mel"
+      "label": "Flop Keys",
+      "script": "flop_keys.py"
     },
     {
-      "label": "Step",
-      "position": "N",
-      "bold": true,
-      "script": "step.mel"
-    },
-    {
-      "label": "Flat",
-      "position": "NE",
-      "bold": true,
-      "script": "flat.mel"
-    },
-    {
-      "label": "Buffer Snap",
-      "position": "E",
-      "script": "buffer_snap.mel"
-    },
-    {
-      "label": "Linear",
-      "position": "W",
-      "script": "linear.mel"
+      "label": "separator",
+      "divider": true
     },
     {
       "label": "Spline Global",
@@ -64,24 +91,8 @@
       "divider": true
     },
     {
-      "label": "Select Left Tangent",
-      "script": "select_left_tangent.mel"
-    },
-    {
-      "label": "Select Right Tangent",
-      "script": "select_right_tangent.mel"
-    },
-    {
-      "label": "separator",
-      "divider": true
-    },
-    {
       "label": "Splice Keys",
       "script": "splice_keys.mel"
-    },
-    {
-      "label": "Flop Keys",
-      "script": "flop_keys.py"
     },
     {
       "label": "separator",
