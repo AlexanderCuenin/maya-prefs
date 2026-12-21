@@ -1,0 +1,15 @@
+{
+global float $cueninXform[];
+string $s[] = `ls -sl -l`;
+if (!size($s)) error "Select something to copy.";
+float $a = `currentTime -q`;
+float $b = $a;
+clear $cueninXform;
+$cueninXform[0] = $a;
+$cueninXform[1] = $b;
+$cueninXform[2] = size($s);
+for ($f = $a; $f <= $b; $f++) {
+    for ($obj in $s)
+        for ($x in `getAttr -t $f ($obj + ".worldMatrix[0]")`) $cueninXform[size($cueninXform)] = $x;
+}
+}

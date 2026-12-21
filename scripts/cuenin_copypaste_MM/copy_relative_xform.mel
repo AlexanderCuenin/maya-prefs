@@ -1,0 +1,25 @@
+{
+global float $cueninXformRel[];
+string $s[] = `ls -sl -l`;
+if (size($s) < 2) error "Select the objects, then the one they follow last.";
+string $p = $s[size($s) - 1];
+$s = stringArrayRemoveAtIndex(size($s) - 1, $s);
+float $a = `currentTime -q`;
+float $b = $a;
+clear $cueninXformRel;
+$cueninXformRel[0] = $a;
+$cueninXformRel[1] = $b;
+$cueninXformRel[2] = size($s);
+for ($f = $a; $f <= $b; $f++) {
+    float $pw[] = `getAttr -t $f ($p + ".worldInverseMatrix[0]")`;
+    for ($obj in $s) {
+        float $w[] = `getAttr -t $f ($obj + ".worldMatrix[0]")`;
+        for ($row = 0; $row < 4; $row++)
+            for ($col = 0; $col < 4; $col++) {
+                float $x = 0;
+                for ($q = 0; $q < 4; $q++) $x += $w[$row * 4 + $q] * $pw[$q * 4 + $col];
+                $cueninXformRel[size($cueninXformRel)] = $x;
+            }
+    }
+}
+}

@@ -1,0 +1,32 @@
+{
+if (!`optionVar -ex "cuenin_copiedAnim"`) error "Copy animation first.";
+string $src[] = `optionVar -q "cuenin_copiedAnim"`;
+string $side[] = {"_L_", "_R_", "_l_", "_r_", "_L$", "_R$", "_l$", "_r$", "^L_", "^R_", "^l_", "^r_", "Left", "Right", "left", "right"};
+string $keep[] = `ls -sl`;
+string $dst[];
+string $mid[];
+string $flip[] = {"translateX", "rotateY", "rotateZ"};
+for ($n in $src) {
+    string $leaf = `match "[^:|]*$" $n`;
+    string $m = $leaf;
+    for ($s = 0; $s < size($side) && $m == $leaf; $s += 2) {
+        if (size(`match $side[$s] $leaf`))
+            $m = `substitute $side[$s] $leaf (substituteAllString(substituteAllString($side[$s + 1], "^", ""), "$", ""))`;
+        else if (size(`match $side[$s + 1] $leaf`))
+            $m = `substitute $side[$s + 1] $leaf (substituteAllString(substituteAllString($side[$s], "^", ""), "$", ""))`;
+    }
+    string $o = `substitute "[^:|]*$" $n $m`;
+    if ($m == $leaf) $mid[size($mid)] = $n;
+    if (!`objExists $o`) $o = $n;
+    $dst[size($dst)] = $o;
+}
+undoInfo -ock;
+select -r $dst;
+pasteKey -t `optionVar -q "cuenin_copiedAnimStart"` -o replaceCompletely;
+for ($n in $mid)
+    for ($a in $flip)
+        if (`objExists ($n + "." + $a)` && `keyframe -q -kc ($n + "." + $a)`)
+            scaleKey -vs -1 -vp 0 ($n + "." + $a);
+select -r $keep;
+undoInfo -cck;
+}

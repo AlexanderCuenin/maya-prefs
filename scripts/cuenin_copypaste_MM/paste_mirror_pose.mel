@@ -1,0 +1,29 @@
+{
+if (!`optionVar -ex "cuenin_copiedPose"`) error "Copy a pose first.";
+string $k[] = `optionVar -q "cuenin_copiedPose"`;
+float $v[] = `optionVar -q "cuenin_copiedPoseValues"`;
+string $side[] = {"_L_", "_R_", "_l_", "_r_", "_L$", "_R$", "_l$", "_r$", "^L_", "^R_", "^l_", "^r_", "Left", "Right", "left", "right"};
+string $flip[] = {"translateX", "rotateY", "rotateZ"};
+int $ak = `autoKeyframe -q -st`;
+string $t[];
+undoInfo -ock;
+for ($i = 0; $i < size($k); $i++) {
+    tokenize $k[$i] " " $t;
+    string $leaf = `match "[^:|]*$" $t[1]`;
+    string $m = $leaf;
+    for ($s = 0; $s < size($side) && $m == $leaf; $s += 2) {
+        if (size(`match $side[$s] $leaf`))
+            $m = `substitute $side[$s] $leaf (substituteAllString(substituteAllString($side[$s + 1], "^", ""), "$", ""))`;
+        else if (size(`match $side[$s + 1] $leaf`))
+            $m = `substitute $side[$s + 1] $leaf (substituteAllString(substituteAllString($side[$s], "^", ""), "$", ""))`;
+    }
+    string $p = `substitute "[^:|]*$" $t[1] $m` + "." + $t[2];
+    float $val = $v[$i];
+    if ($m == $leaf && stringArrayContains($t[2], $flip)) $val = -$val;
+    if (`objExists $p` && `getAttr -se $p`) {
+        setAttr $p $val;
+        if ($ak) setKeyframe $p;
+    }
+}
+undoInfo -cck;
+}

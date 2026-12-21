@@ -1,0 +1,300 @@
+{
+  "file": "menu_cuenin_copypaste_MM.mel",
+  "items": [
+    {
+      "label": "Keys",
+      "position": "N",
+      "bold": true,
+      "items": [
+        {
+          "label": "Paste Keys",
+          "position": "E",
+          "bold": true,
+          "script": "paste_keys.mel"
+        },
+        {
+          "label": "Copy Keys",
+          "position": "W",
+          "bold": true,
+          "script": "copy_keys.mel"
+        },
+        {
+          "label": "Paste Keys Relative",
+          "position": "SE",
+          "bold": true,
+          "script": "paste_keys_relative.mel"
+        },
+        {
+          "label": "Copy Keys (Maya)",
+          "position": "NW",
+          "bold": true,
+          "script": "copy_keys_maya.mel",
+          "icon": "BP_copyFrame.png"
+        },
+        {
+          "label": "Paste Keys (Maya)",
+          "position": "NE",
+          "bold": true,
+          "script": "paste_keys_maya.mel",
+          "icon": "BP_pasteFrame.png"
+        }
+      ]
+    },
+    {
+      "label": "Pose",
+      "position": "NW",
+      "bold": true,
+      "items": [
+        {
+          "label": "Paste Pose",
+          "position": "NE",
+          "bold": true,
+          "script": "paste_pose.mel"
+        },
+        {
+          "label": "Copy Pose",
+          "position": "NW",
+          "bold": true,
+          "script": "copy_pose.mel"
+        },
+        {
+          "label": "Paste Mirror Pose",
+          "position": "SE",
+          "bold": true,
+          "script": "paste_mirror_pose.mel"
+        },
+        {
+          "label": "Paste Pose To...",
+          "position": "S",
+          "bold": true,
+          "script": "paste_pose_to.mel"
+        }
+      ]
+    },
+    {
+      "label": "Animation",
+      "position": "NE",
+      "bold": true,
+      "items": [
+        {
+          "label": "Copy Animation",
+          "position": "NW",
+          "bold": true,
+          "script": "copy_animation.mel"
+        },
+        {
+          "label": "Paste To...",
+          "position": "S",
+          "bold": true,
+          "script": "paste_to.mel"
+        },
+        {
+          "label": "Paste Mirror",
+          "position": "SE",
+          "bold": true,
+          "script": "paste_mirror.mel"
+        },
+        {
+          "label": "Paste Replace",
+          "position": "NE",
+          "bold": true,
+          "script": "paste_replace.mel"
+        },
+        {
+          "label": "Paste Insert",
+          "position": "E",
+          "bold": true,
+          "script": "paste_insert.mel"
+        },
+        {
+          "label": "Import Animation",
+          "bold": true,
+          "script": "import_animation.mel"
+        },
+        {
+          "label": "Export Animation",
+          "bold": true,
+          "script": "export_animation.mel"
+        }
+      ]
+    },
+    {
+      "label": "Xform World",
+      "position": "SW",
+      "bold": true,
+      "items": [
+        {
+          "label": "Copy Xform",
+          "position": "NW",
+          "bold": true,
+          "script": "copy_xform.mel"
+        },
+        {
+          "label": "Copy Playback Range",
+          "position": "W",
+          "bold": true,
+          "script": "copy_xform_range.mel"
+        },
+        {
+          "label": "Paste Xform",
+          "position": "NE",
+          "bold": true,
+          "script": "paste_xform.mel"
+        },
+        {
+          "label": "Paste All Keys",
+          "position": "E",
+          "bold": true,
+          "script": "paste_xform_all_keys.mel"
+        },
+        {
+          "label": "Paste Next Frame",
+          "position": "SE",
+          "bold": true,
+          "script": "paste_xform_next_frame.mel"
+        },
+        {
+          "label": "Paste-Bake Frames",
+          "position": "S",
+          "bold": true,
+          "script": "paste_xform_bake.mel"
+        },
+        {
+          "label": "Auto Xform",
+          "position": "N",
+          "bold": true,
+          "script": "auto_xform.mel"
+        }
+      ]
+    },
+    {
+      "label": "Xform Relationship",
+      "position": "SE",
+      "bold": true,
+      "items": [
+        {
+          "label": "Copy Xform",
+          "position": "NW",
+          "bold": true,
+          "script": "copy_relative_xform.mel"
+        },
+        {
+          "label": "Paste Xform",
+          "position": "NE",
+          "bold": true,
+          "script": "paste_relative_xform.mel"
+        },
+        {
+          "label": "Auto Xform",
+          "position": "N",
+          "bold": true,
+          "script": "auto_relative_xform.mel"
+        },
+        {
+          "label": "Paste-Bake Frames",
+          "position": "S",
+          "bold": true,
+          "script": "paste_relative_xform_bake.mel"
+        },
+        {
+          "label": "Paste Next Frame",
+          "position": "SE",
+          "bold": true,
+          "script": "paste_relative_xform_next_frame.mel"
+        },
+        {
+          "label": "Copy Playback Range",
+          "position": "W",
+          "bold": true,
+          "script": "copy_relative_xform_range.mel"
+        },
+        {
+          "label": "Paste All Keys",
+          "position": "E",
+          "bold": true,
+          "script": "paste_relative_xform_all_keys.mel"
+        }
+      ]
+    },
+    {
+      "label": "Align",
+      "position": "E",
+      "bold": true,
+      "items": [
+        {
+          "label": "Align Objects",
+          "position": "N",
+          "bold": true,
+          "script": "align_objects.mel"
+        },
+        {
+          "label": "Location",
+          "position": "NE",
+          "bold": true,
+          "script": "align_location.mel"
+        },
+        {
+          "label": "Rotation",
+          "position": "E",
+          "bold": true,
+          "script": "align_rotation.mel"
+        },
+        {
+          "label": "Scale",
+          "position": "SE",
+          "bold": true,
+          "script": "align_scale.mel"
+        },
+        {
+          "label": "Scale (All Keys)",
+          "position": "SW",
+          "bold": true,
+          "script": "align_scale_all_keys.mel"
+        },
+        {
+          "label": "Rotation (All Keys)",
+          "position": "W",
+          "bold": true,
+          "script": "align_rotation_all_keys.mel"
+        },
+        {
+          "label": "Location (All Keys)",
+          "position": "NW",
+          "bold": true,
+          "script": "align_location_all_keys.mel"
+        },
+        {
+          "label": "Align (All Keys)",
+          "position": "S",
+          "bold": true,
+          "script": "align_objects_all_keys.mel"
+        }
+      ]
+    },
+    {
+      "label": "Objects",
+      "position": "W",
+      "bold": true,
+      "items": [
+        {
+          "label": "Copy",
+          "position": "NW",
+          "bold": true,
+          "script": "copy_objects.mel"
+        },
+        {
+          "label": "Paste",
+          "position": "NE",
+          "bold": true,
+          "script": "paste_objects.mel"
+        }
+      ]
+    },
+    {
+      "label": "Duplicate",
+      "position": "S",
+      "bold": true,
+      "script": "duplicate.mel"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+string $s[] = `ls -sl`;
+float $k[] = sort(`keyframe -q -tc $s`);
+if (!size($k)) error "Nothing animated is selected.";
+copyKey -an objects $s;
+optionVar -ca "cuenin_copiedAnim" -fv "cuenin_copiedAnimStart" $k[0];
+for ($n in $s) optionVar -sva "cuenin_copiedAnim" $n;
+}

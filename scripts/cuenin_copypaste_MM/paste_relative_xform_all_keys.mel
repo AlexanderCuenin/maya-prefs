@@ -1,0 +1,41 @@
+{
+global float $cueninXformRel[];
+float $d[] = $cueninXformRel;
+string $sel[] = `ls -sl -l`;
+if (size($d) < 19 || size($sel) < 2) error "Copy first, then select the objects and the one they follow last.";
+string $p = $sel[size($sel) - 1];
+$sel = stringArrayRemoveAtIndex(size($sel) - 1, $sel);
+float $all[] = sort(`keyframe -q -tc $sel`);
+float $times[];
+for ($x in $all) if (!size($times) || $x != $times[size($times) - 1]) $times[size($times)] = $x;
+if (!size($times)) $times[0] = `currentTime -q`;
+int $key = 1;
+int $n = $d[2];
+int $len = floor($d[1] - $d[0] + 1.5);
+float $now = `currentTime -q`;
+float $m[];
+undoInfo -ock;
+for ($t in $times) {
+    currentTime $t;
+    int $fi = floor($t - $d[0] + 0.5);
+    if ($fi < 0) $fi = 0;
+    if ($fi >= $len) $fi = $len - 1;
+    float $pw[] = `getAttr ($p + ".worldMatrix[0]")`;
+    for ($j = 0; $j < size($sel); $j++) {
+        int $o = $j;
+        if ($n == 1) $o = 0;
+        if ($o < $n) {
+            int $b = 3 + ($fi * $n + $o) * 16;
+            for ($row = 0; $row < 4; $row++)
+                for ($col = 0; $col < 4; $col++) {
+                    $m[$row * 4 + $col] = 0;
+                    for ($q = 0; $q < 4; $q++) $m[$row * 4 + $col] += $d[$b + $row * 4 + $q] * $pw[$q * 4 + $col];
+                }
+            xform -ws -m $m[0] $m[1] $m[2] $m[3] $m[4] $m[5] $m[6] $m[7] $m[8] $m[9] $m[10] $m[11] $m[12] $m[13] $m[14] $m[15] $sel[$j];
+            if ($key) setKeyframe -at translate -at rotate -at scale $sel[$j];
+        }
+    }
+}
+currentTime $now;
+undoInfo -cck;
+}

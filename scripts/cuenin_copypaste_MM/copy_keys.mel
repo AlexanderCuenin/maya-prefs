@@ -1,0 +1,11 @@
+{
+if (size(`keyframe -q -sl -n`)) {
+    float $k[] = sort(`keyframe -q -sl -tc`);
+    copyKey;
+    optionVar -fv "cuenin_copiedKeyLength" ($k[size($k) - 1] - $k[0]);
+} else {
+    float $t = `currentTime -q`;
+    copyKey -t ($t + ":" + $t) `ls -sl`;
+    optionVar -fv "cuenin_copiedKeyLength" 0;
+}
+}

@@ -1,0 +1,1004 @@
+
+    menuItem
+        -label "Keys" 
+        -divider 0
+        -subMenu 1
+        -tearOff 0
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "N" 
+        -allowOptionBoxes 1
+        -enableCommandRepeat 1
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem1;
+
+        menuItem
+            -label "Paste Keys" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nfloat $t = `currentTime -q`;\npasteKey -t $t -o merge;\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "E" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem2;
+
+        menuItem
+            -label "Copy Keys" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nif (size(`keyframe -q -sl -n`)) {\n    float $k[] = sort(`keyframe -q -sl -tc`);\n    copyKey;\n    optionVar -fv \"cuenin_copiedKeyLength\" ($k[size($k) - 1] - $k[0]);\n} else {\n    float $t = `currentTime -q`;\n    copyKey -t ($t + \":\" + $t) `ls -sl`;\n    optionVar -fv \"cuenin_copiedKeyLength\" 0;\n}\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "W" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem3;
+
+        menuItem
+            -label "Paste Keys Relative" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nfloat $t = `currentTime -q`;\nfloat $e = $t + `optionVar -q \"cuenin_copiedKeyLength\"`;\nstring $p[];\nfloat $v[];\nfor ($n in `ls -sl -l`)\n    for ($a in `listAttr -k -u -s $n`) {\n        $p[size($p)] = $n + \".\" + $a;\n        $v[size($v)] = `getAttr -t $t ($n + \".\" + $a)`;\n    }\nundoInfo -ock;\npasteKey -t $t -o merge;\nfor ($i = 0; $i < size($p); $i++) {\n    float $d = $v[$i] - `getAttr -t $t $p[$i]`;\n    if ($d != 0 && `keyframe -q -kc -t ($t + \":\" + $e) $p[$i]`)\n        keyframe -e -r -vc $d -t ($t + \":\" + $e) $p[$i];\n}\nundoInfo -cck;\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "SE" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem4;
+
+        menuItem
+            -label "Copy Keys (Maya)" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "performCopyKeyArgList 1 {\"0\", \"animationList\", \"0\"};" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "NW" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -image "BP_copyFrame.png" 
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem5;
+
+        menuItem
+            -label "Paste Keys (Maya)" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "performPasteKeyArgList 1 {\"0\", \"animationList\", \"0\"};" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "NE" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -image "BP_pasteFrame.png" 
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem6;
+
+    setParent -m ..;
+
+    menuItem
+        -label "Pose" 
+        -divider 0
+        -subMenu 1
+        -tearOff 0
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "NW" 
+        -allowOptionBoxes 1
+        -enableCommandRepeat 1
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem7;
+
+        menuItem
+            -label "Paste Pose" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nif (!`optionVar -ex \"cuenin_copiedPose\"`) error \"Copy a pose first.\";\nstring $k[] = `optionVar -q \"cuenin_copiedPose\"`;\nfloat $v[] = `optionVar -q \"cuenin_copiedPoseValues\"`;\nstring $sel[] = `ls -sl`;\nstring $t[];\ntokenize $k[size($k) - 1] \" \" $t;\nint $one = $t[0] == \"0\";\nint $ak = `autoKeyframe -q -st`;\nundoInfo -ock;\nfor ($j = 0; $j < size($sel); $j++) {\n    string $leaf = `match \"[^:|]*$\" $sel[$j]`;\n    int $byName = 0;\n    for ($e in $k) {\n        tokenize $e \" \" $t;\n        if (`match \"[^:|]*$\" $t[1]` == $leaf) $byName = 1;\n    }\n    for ($i = 0; $i < size($k); $i++) {\n        tokenize $k[$i] \" \" $t;\n        int $use = $byName ? (`match \"[^:|]*$\" $t[1]` == $leaf) : ($one || (int)$t[0] == $j);\n        string $p = $sel[$j] + \".\" + $t[2];\n        if ($use && `objExists $p` && `getAttr -se $p`) {\n            setAttr $p $v[$i];\n            if ($ak) setKeyframe $p;\n        }\n    }\n}\nundoInfo -cck;\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "NE" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem8;
+
+        menuItem
+            -label "Copy Pose" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\noptionVar -ca \"cuenin_copiedPose\" -ca \"cuenin_copiedPoseValues\";\nstring $s[] = `ls -sl`;\nfor ($i = 0; $i < size($s); $i++)\n    for ($a in `listAttr -k -u -s $s[$i]`) {\n        optionVar -sva \"cuenin_copiedPose\" ($i + \" \" + $s[$i] + \" \" + $a);\n        optionVar -fva \"cuenin_copiedPoseValues\" `getAttr ($s[$i] + \".\" + $a)`;\n    }\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "NW" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem9;
+
+        menuItem
+            -label "Paste Mirror Pose" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nif (!`optionVar -ex \"cuenin_copiedPose\"`) error \"Copy a pose first.\";\nstring $k[] = `optionVar -q \"cuenin_copiedPose\"`;\nfloat $v[] = `optionVar -q \"cuenin_copiedPoseValues\"`;\nstring $side[] = {\"_L_\", \"_R_\", \"_l_\", \"_r_\", \"_L$\", \"_R$\", \"_l$\", \"_r$\", \"^L_\", \"^R_\", \"^l_\", \"^r_\", \"Left\", \"Right\", \"left\", \"right\"};\nstring $flip[] = {\"translateX\", \"rotateY\", \"rotateZ\"};\nint $ak = `autoKeyframe -q -st`;\nstring $t[];\nundoInfo -ock;\nfor ($i = 0; $i < size($k); $i++) {\n    tokenize $k[$i] \" \" $t;\n    string $leaf = `match \"[^:|]*$\" $t[1]`;\n    string $m = $leaf;\n    for ($s = 0; $s < size($side) && $m == $leaf; $s += 2) {\n        if (size(`match $side[$s] $leaf`))\n            $m = `substitute $side[$s] $leaf (substituteAllString(substituteAllString($side[$s + 1], \"^\", \"\"), \"$\", \"\"))`;\n        else if (size(`match $side[$s + 1] $leaf`))\n            $m = `substitute $side[$s + 1] $leaf (substituteAllString(substituteAllString($side[$s], \"^\", \"\"), \"$\", \"\"))`;\n    }\n    string $p = `substitute \"[^:|]*$\" $t[1] $m` + \".\" + $t[2];\n    float $val = $v[$i];\n    if ($m == $leaf && stringArrayContains($t[2], $flip)) $val = -$val;\n    if (`objExists $p` && `getAttr -se $p`) {\n        setAttr $p $val;\n        if ($ak) setKeyframe $p;\n    }\n}\nundoInfo -cck;\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "SE" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem10;
+
+        menuItem
+            -label "Paste Pose To..." 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nglobal string $gPlayBackSlider;\nif (!`optionVar -ex \"cuenin_copiedPose\"`) error \"Copy a pose first.\";\nstring $k[] = `optionVar -q \"cuenin_copiedPose\"`;\nfloat $v[] = `optionVar -q \"cuenin_copiedPoseValues\"`;\nstring $sel[] = `ls -sl`;\nstring $t[];\ntokenize $k[size($k) - 1] \" \" $t;\nint $one = $t[0] == \"0\";\nint $hl = `timeControl -q -rv $gPlayBackSlider`;\nfloat $r[] = `timeControl -q -ra $gPlayBackSlider`;\nundoInfo -ock;\nfor ($j = 0; $j < size($sel); $j++) {\n    string $leaf = `match \"[^:|]*$\" $sel[$j]`;\n    int $byName = 0;\n    for ($e in $k) {\n        tokenize $e \" \" $t;\n        if (`match \"[^:|]*$\" $t[1]` == $leaf) $byName = 1;\n    }\n    float $times[] = `keyframe -q -sl -tc $sel[$j]`;\n    if (!size($times) && $hl) $times = `keyframe -q -tc -t ($r[0] + \":\" + ($r[1] - 1)) $sel[$j]`;\n    if (!size($times) && !$hl) $times = `keyframe -q -tc $sel[$j]`;\n    if (!size($times)) $times[0] = `currentTime -q`;\n    for ($i = 0; $i < size($k); $i++) {\n        tokenize $k[$i] \" \" $t;\n        int $use = $byName ? (`match \"[^:|]*$\" $t[1]` == $leaf) : ($one || (int)$t[0] == $j);\n        string $p = $sel[$j] + \".\" + $t[2];\n        if ($use && `objExists $p` && `getAttr -se $p`)\n            for ($tm in $times) setKeyframe -t $tm -v $v[$i] $p;\n    }\n}\nundoInfo -cck;\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "S" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem11;
+
+    setParent -m ..;
+
+    menuItem
+        -label "Animation" 
+        -divider 0
+        -subMenu 1
+        -tearOff 0
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "NE" 
+        -allowOptionBoxes 1
+        -enableCommandRepeat 1
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem12;
+
+        menuItem
+            -label "Copy Animation" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nstring $s[] = `ls -sl`;\nfloat $k[] = sort(`keyframe -q -tc $s`);\nif (!size($k)) error \"Nothing animated is selected.\";\ncopyKey -an objects $s;\noptionVar -ca \"cuenin_copiedAnim\" -fv \"cuenin_copiedAnimStart\" $k[0];\nfor ($n in $s) optionVar -sva \"cuenin_copiedAnim\" $n;\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "NW" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem13;
+
+        menuItem
+            -label "Paste To..." 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\npasteKey -t `currentTime -q` -o merge;\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "S" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem14;
+
+        menuItem
+            -label "Paste Mirror" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nif (!`optionVar -ex \"cuenin_copiedAnim\"`) error \"Copy animation first.\";\nstring $src[] = `optionVar -q \"cuenin_copiedAnim\"`;\nstring $side[] = {\"_L_\", \"_R_\", \"_l_\", \"_r_\", \"_L$\", \"_R$\", \"_l$\", \"_r$\", \"^L_\", \"^R_\", \"^l_\", \"^r_\", \"Left\", \"Right\", \"left\", \"right\"};\nstring $keep[] = `ls -sl`;\nstring $dst[];\nstring $mid[];\nstring $flip[] = {\"translateX\", \"rotateY\", \"rotateZ\"};\nfor ($n in $src) {\n    string $leaf = `match \"[^:|]*$\" $n`;\n    string $m = $leaf;\n    for ($s = 0; $s < size($side) && $m == $leaf; $s += 2) {\n        if (size(`match $side[$s] $leaf`))\n            $m = `substitute $side[$s] $leaf (substituteAllString(substituteAllString($side[$s + 1], \"^\", \"\"), \"$\", \"\"))`;\n        else if (size(`match $side[$s + 1] $leaf`))\n            $m = `substitute $side[$s + 1] $leaf (substituteAllString(substituteAllString($side[$s], \"^\", \"\"), \"$\", \"\"))`;\n    }\n    string $o = `substitute \"[^:|]*$\" $n $m`;\n    if ($m == $leaf) $mid[size($mid)] = $n;\n    if (!`objExists $o`) $o = $n;\n    $dst[size($dst)] = $o;\n}\nundoInfo -ock;\nselect -r $dst;\npasteKey -t `optionVar -q \"cuenin_copiedAnimStart\"` -o replaceCompletely;\nfor ($n in $mid)\n    for ($a in $flip)\n        if (`objExists ($n + \".\" + $a)` && `keyframe -q -kc ($n + \".\" + $a)`)\n            scaleKey -vs -1 -vp 0 ($n + \".\" + $a);\nselect -r $keep;\nundoInfo -cck;\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "SE" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem15;
+
+        menuItem
+            -label "Paste Replace" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\npasteKey -t `optionVar -q \"cuenin_copiedAnimStart\"` -o replaceCompletely;\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "NE" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem16;
+
+        menuItem
+            -label "Paste Insert" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\npasteKey -t `currentTime -q` -o insert;\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "E" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem17;
+
+        menuItem
+            -label "Import Animation" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nstring $f[] = `fileDialog2 -ff \"Anim (*.anim)\" -fm 1 -cap \"Import Animation\"`;\nif (size($f)) {\n    if (!`pluginInfo -q -l animImportExport`) loadPlugin animImportExport;\n    file -i -typ \"animImport\" -op \";targetTime=4;copies=1;option=replace;pictures=0;connect=0;\" $f[0];\n}\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem18;
+
+        menuItem
+            -label "Export Animation" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nstring $f[] = `fileDialog2 -ff \"Anim (*.anim)\" -fm 0 -cap \"Export Animation\"`;\nif (size($f)) {\n    if (!`pluginInfo -q -l animImportExport`) loadPlugin animImportExport;\n    file -f -typ \"animExport\" -es -op \"precision=8;intValue=17;nodeNames=1;verboseUnits=0;whichRange=1;options=keys;hierarchy=none;controlPoints=0;shapes=0;helpPictures=0;useChannelBox=0;copyKeyCmd=-animation objects -option keys -hierarchy none -controlPoints 0 -shape 0 \" $f[0];\n}\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem19;
+
+    setParent -m ..;
+
+    menuItem
+        -label "Xform World" 
+        -divider 0
+        -subMenu 1
+        -tearOff 0
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "SW" 
+        -allowOptionBoxes 1
+        -enableCommandRepeat 1
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem20;
+
+        menuItem
+            -label "Copy Xform" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nglobal float $cueninXform[];\nstring $s[] = `ls -sl -l`;\nif (!size($s)) error \"Select something to copy.\";\nfloat $a = `currentTime -q`;\nfloat $b = $a;\nclear $cueninXform;\n$cueninXform[0] = $a;\n$cueninXform[1] = $b;\n$cueninXform[2] = size($s);\nfor ($f = $a; $f <= $b; $f++) {\n    for ($obj in $s)\n        for ($x in `getAttr -t $f ($obj + \".worldMatrix[0]\")`) $cueninXform[size($cueninXform)] = $x;\n}\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "NW" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem21;
+
+        menuItem
+            -label "Copy Playback Range" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nglobal float $cueninXform[];\nstring $s[] = `ls -sl -l`;\nif (!size($s)) error \"Select something to copy.\";\nfloat $a = `playbackOptions -q -min`;\nfloat $b = `playbackOptions -q -max`;\nclear $cueninXform;\n$cueninXform[0] = $a;\n$cueninXform[1] = $b;\n$cueninXform[2] = size($s);\nfor ($f = $a; $f <= $b; $f++) {\n    for ($obj in $s)\n        for ($x in `getAttr -t $f ($obj + \".worldMatrix[0]\")`) $cueninXform[size($cueninXform)] = $x;\n}\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "W" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem22;
+
+        menuItem
+            -label "Paste Xform" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nglobal float $cueninXform[];\nfloat $d[] = $cueninXform;\nstring $sel[] = `ls -sl -l`;\nif (size($d) < 19 || !size($sel)) error \"Copy first, then select what to paste onto.\";\nfloat $times[];\n$times[0] = `currentTime -q`;\nint $key = `autoKeyframe -q -st`;\nint $n = $d[2];\nint $len = floor($d[1] - $d[0] + 1.5);\nfloat $now = `currentTime -q`;\nfloat $m[];\nundoInfo -ock;\nfor ($t in $times) {\n    currentTime $t;\n    int $fi = floor($t - $d[0] + 0.5);\n    if ($fi < 0) $fi = 0;\n    if ($fi >= $len) $fi = $len - 1;\n    for ($j = 0; $j < size($sel); $j++) {\n        int $o = $j;\n        if ($n == 1) $o = 0;\n        if ($o < $n) {\n            int $b = 3 + ($fi * $n + $o) * 16;\n            for ($i = 0; $i < 16; $i++) $m[$i] = $d[$b + $i];\n            xform -ws -m $m[0] $m[1] $m[2] $m[3] $m[4] $m[5] $m[6] $m[7] $m[8] $m[9] $m[10] $m[11] $m[12] $m[13] $m[14] $m[15] $sel[$j];\n            if ($key) setKeyframe -at translate -at rotate -at scale $sel[$j];\n        }\n    }\n}\ncurrentTime $now;\nundoInfo -cck;\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "NE" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem23;
+
+        menuItem
+            -label "Paste All Keys" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nglobal float $cueninXform[];\nfloat $d[] = $cueninXform;\nstring $sel[] = `ls -sl -l`;\nif (size($d) < 19 || !size($sel)) error \"Copy first, then select what to paste onto.\";\nfloat $all[] = sort(`keyframe -q -tc $sel`);\nfloat $times[];\nfor ($x in $all) if (!size($times) || $x != $times[size($times) - 1]) $times[size($times)] = $x;\nif (!size($times)) $times[0] = `currentTime -q`;\nint $key = 1;\nint $n = $d[2];\nint $len = floor($d[1] - $d[0] + 1.5);\nfloat $now = `currentTime -q`;\nfloat $m[];\nundoInfo -ock;\nfor ($t in $times) {\n    currentTime $t;\n    int $fi = floor($t - $d[0] + 0.5);\n    if ($fi < 0) $fi = 0;\n    if ($fi >= $len) $fi = $len - 1;\n    for ($j = 0; $j < size($sel); $j++) {\n        int $o = $j;\n        if ($n == 1) $o = 0;\n        if ($o < $n) {\n            int $b = 3 + ($fi * $n + $o) * 16;\n            for ($i = 0; $i < 16; $i++) $m[$i] = $d[$b + $i];\n            xform -ws -m $m[0] $m[1] $m[2] $m[3] $m[4] $m[5] $m[6] $m[7] $m[8] $m[9] $m[10] $m[11] $m[12] $m[13] $m[14] $m[15] $sel[$j];\n            if ($key) setKeyframe -at translate -at rotate -at scale $sel[$j];\n        }\n    }\n}\ncurrentTime $now;\nundoInfo -cck;\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "E" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem24;
+
+        menuItem
+            -label "Paste Next Frame" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nglobal float $cueninXform[];\nfloat $d[] = $cueninXform;\nstring $sel[] = `ls -sl -l`;\nif (size($d) < 19 || !size($sel)) error \"Copy first, then select what to paste onto.\";\nfloat $times[];\n$times[0] = `currentTime -q` + 1;\nint $key = 1;\nint $n = $d[2];\nint $len = floor($d[1] - $d[0] + 1.5);\nfloat $now = `currentTime -q`;\nfloat $m[];\nundoInfo -ock;\nfor ($t in $times) {\n    currentTime $t;\n    int $fi = floor($t - $d[0] + 0.5);\n    if ($fi < 0) $fi = 0;\n    if ($fi >= $len) $fi = $len - 1;\n    for ($j = 0; $j < size($sel); $j++) {\n        int $o = $j;\n        if ($n == 1) $o = 0;\n        if ($o < $n) {\n            int $b = 3 + ($fi * $n + $o) * 16;\n            for ($i = 0; $i < 16; $i++) $m[$i] = $d[$b + $i];\n            xform -ws -m $m[0] $m[1] $m[2] $m[3] $m[4] $m[5] $m[6] $m[7] $m[8] $m[9] $m[10] $m[11] $m[12] $m[13] $m[14] $m[15] $sel[$j];\n            if ($key) setKeyframe -at translate -at rotate -at scale $sel[$j];\n        }\n    }\n}\nundoInfo -cck;\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "SE" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem25;
+
+        menuItem
+            -label "Paste-Bake Frames" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nglobal float $cueninXform[];\nfloat $d[] = $cueninXform;\nstring $sel[] = `ls -sl -l`;\nif (size($d) < 19 || !size($sel)) error \"Copy first, then select what to paste onto.\";\nglobal string $gPlayBackSlider;\nfloat $r[] = `timeControl -q -ra $gPlayBackSlider`;\nif (!`timeControl -q -rv $gPlayBackSlider`) {\n    $r[0] = `playbackOptions -q -min`;\n    $r[1] = `playbackOptions -q -max` + 1;\n}\nfloat $times[];\nfor ($x = $r[0]; $x < $r[1]; $x++) $times[size($times)] = $x;\nint $key = 1;\nint $n = $d[2];\nint $len = floor($d[1] - $d[0] + 1.5);\nfloat $now = `currentTime -q`;\nfloat $m[];\nundoInfo -ock;\nfor ($t in $times) {\n    currentTime $t;\n    int $fi = floor($t - $d[0] + 0.5);\n    if ($fi < 0) $fi = 0;\n    if ($fi >= $len) $fi = $len - 1;\n    for ($j = 0; $j < size($sel); $j++) {\n        int $o = $j;\n        if ($n == 1) $o = 0;\n        if ($o < $n) {\n            int $b = 3 + ($fi * $n + $o) * 16;\n            for ($i = 0; $i < 16; $i++) $m[$i] = $d[$b + $i];\n            xform -ws -m $m[0] $m[1] $m[2] $m[3] $m[4] $m[5] $m[6] $m[7] $m[8] $m[9] $m[10] $m[11] $m[12] $m[13] $m[14] $m[15] $sel[$j];\n            if ($key) setKeyframe -at translate -at rotate -at scale $sel[$j];\n        }\n    }\n}\ncurrentTime $now;\nundoInfo -cck;\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "S" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem26;
+
+        menuItem
+            -label "Auto Xform" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nglobal int $cueninXformAuto;\nif ($cueninXformAuto) {\n    global float $cueninXform[];\n    float $d[] = $cueninXform;\n    string $sel[] = `ls -sl -l`;\n    if (size($d) < 19 || !size($sel)) error \"Copy first, then select what to paste onto.\";\n    float $times[];\n    $times[0] = `currentTime -q`;\n    int $key = `autoKeyframe -q -st`;\n    int $n = $d[2];\n    int $len = floor($d[1] - $d[0] + 1.5);\n    float $now = `currentTime -q`;\n    float $m[];\n    undoInfo -ock;\n    for ($t in $times) {\n        currentTime $t;\n        int $fi = floor($t - $d[0] + 0.5);\n        if ($fi < 0) $fi = 0;\n        if ($fi >= $len) $fi = $len - 1;\n        for ($j = 0; $j < size($sel); $j++) {\n            int $o = $j;\n            if ($n == 1) $o = 0;\n            if ($o < $n) {\n                int $b = 3 + ($fi * $n + $o) * 16;\n                for ($i = 0; $i < 16; $i++) $m[$i] = $d[$b + $i];\n                xform -ws -m $m[0] $m[1] $m[2] $m[3] $m[4] $m[5] $m[6] $m[7] $m[8] $m[9] $m[10] $m[11] $m[12] $m[13] $m[14] $m[15] $sel[$j];\n                if ($key) setKeyframe -at translate -at rotate -at scale $sel[$j];\n            }\n        }\n    }\n    currentTime $now;\n    undoInfo -cck;\n    $cueninXformAuto = 0;\n} else {\n    global float $cueninXform[];\n    string $s[] = `ls -sl -l`;\n    if (!size($s)) error \"Select something to copy.\";\n    float $a = `currentTime -q`;\n    float $b = $a;\n    clear $cueninXform;\n    $cueninXform[0] = $a;\n    $cueninXform[1] = $b;\n    $cueninXform[2] = size($s);\n    for ($f = $a; $f <= $b; $f++) {\n        for ($obj in $s)\n            for ($x in `getAttr -t $f ($obj + \".worldMatrix[0]\")`) $cueninXform[size($cueninXform)] = $x;\n    }\n    $cueninXformAuto = 1;\n    print \"Xform copied. Run again to paste.\\n\";\n}\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "N" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem27;
+
+    setParent -m ..;
+
+    menuItem
+        -label "Xform Relationship" 
+        -divider 0
+        -subMenu 1
+        -tearOff 0
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "SE" 
+        -allowOptionBoxes 1
+        -enableCommandRepeat 1
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem28;
+
+        menuItem
+            -label "Copy Xform" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nglobal float $cueninXformRel[];\nstring $s[] = `ls -sl -l`;\nif (size($s) < 2) error \"Select the objects, then the one they follow last.\";\nstring $p = $s[size($s) - 1];\n$s = stringArrayRemoveAtIndex(size($s) - 1, $s);\nfloat $a = `currentTime -q`;\nfloat $b = $a;\nclear $cueninXformRel;\n$cueninXformRel[0] = $a;\n$cueninXformRel[1] = $b;\n$cueninXformRel[2] = size($s);\nfor ($f = $a; $f <= $b; $f++) {\n    float $pw[] = `getAttr -t $f ($p + \".worldInverseMatrix[0]\")`;\n    for ($obj in $s) {\n        float $w[] = `getAttr -t $f ($obj + \".worldMatrix[0]\")`;\n        for ($row = 0; $row < 4; $row++)\n            for ($col = 0; $col < 4; $col++) {\n                float $x = 0;\n                for ($q = 0; $q < 4; $q++) $x += $w[$row * 4 + $q] * $pw[$q * 4 + $col];\n                $cueninXformRel[size($cueninXformRel)] = $x;\n            }\n    }\n}\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "NW" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem29;
+
+        menuItem
+            -label "Paste Xform" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nglobal float $cueninXformRel[];\nfloat $d[] = $cueninXformRel;\nstring $sel[] = `ls -sl -l`;\nif (size($d) < 19 || size($sel) < 2) error \"Copy first, then select the objects and the one they follow last.\";\nstring $p = $sel[size($sel) - 1];\n$sel = stringArrayRemoveAtIndex(size($sel) - 1, $sel);\nfloat $times[];\n$times[0] = `currentTime -q`;\nint $key = `autoKeyframe -q -st`;\nint $n = $d[2];\nint $len = floor($d[1] - $d[0] + 1.5);\nfloat $now = `currentTime -q`;\nfloat $m[];\nundoInfo -ock;\nfor ($t in $times) {\n    currentTime $t;\n    int $fi = floor($t - $d[0] + 0.5);\n    if ($fi < 0) $fi = 0;\n    if ($fi >= $len) $fi = $len - 1;\n    float $pw[] = `getAttr ($p + \".worldMatrix[0]\")`;\n    for ($j = 0; $j < size($sel); $j++) {\n        int $o = $j;\n        if ($n == 1) $o = 0;\n        if ($o < $n) {\n            int $b = 3 + ($fi * $n + $o) * 16;\n            for ($row = 0; $row < 4; $row++)\n                for ($col = 0; $col < 4; $col++) {\n                    $m[$row * 4 + $col] = 0;\n                    for ($q = 0; $q < 4; $q++) $m[$row * 4 + $col] += $d[$b + $row * 4 + $q] * $pw[$q * 4 + $col];\n                }\n            xform -ws -m $m[0] $m[1] $m[2] $m[3] $m[4] $m[5] $m[6] $m[7] $m[8] $m[9] $m[10] $m[11] $m[12] $m[13] $m[14] $m[15] $sel[$j];\n            if ($key) setKeyframe -at translate -at rotate -at scale $sel[$j];\n        }\n    }\n}\ncurrentTime $now;\nundoInfo -cck;\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "NE" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem30;
+
+        menuItem
+            -label "Auto Xform" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nglobal int $cueninXformRelAuto;\nif ($cueninXformRelAuto) {\n    global float $cueninXformRel[];\n    float $d[] = $cueninXformRel;\n    string $sel[] = `ls -sl -l`;\n    if (size($d) < 19 || size($sel) < 2) error \"Copy first, then select the objects and the one they follow last.\";\n    string $p = $sel[size($sel) - 1];\n    $sel = stringArrayRemoveAtIndex(size($sel) - 1, $sel);\n    float $times[];\n    $times[0] = `currentTime -q`;\n    int $key = `autoKeyframe -q -st`;\n    int $n = $d[2];\n    int $len = floor($d[1] - $d[0] + 1.5);\n    float $now = `currentTime -q`;\n    float $m[];\n    undoInfo -ock;\n    for ($t in $times) {\n        currentTime $t;\n        int $fi = floor($t - $d[0] + 0.5);\n        if ($fi < 0) $fi = 0;\n        if ($fi >= $len) $fi = $len - 1;\n        float $pw[] = `getAttr ($p + \".worldMatrix[0]\")`;\n        for ($j = 0; $j < size($sel); $j++) {\n            int $o = $j;\n            if ($n == 1) $o = 0;\n            if ($o < $n) {\n                int $b = 3 + ($fi * $n + $o) * 16;\n                for ($row = 0; $row < 4; $row++)\n                    for ($col = 0; $col < 4; $col++) {\n                        $m[$row * 4 + $col] = 0;\n                        for ($q = 0; $q < 4; $q++) $m[$row * 4 + $col] += $d[$b + $row * 4 + $q] * $pw[$q * 4 + $col];\n                    }\n                xform -ws -m $m[0] $m[1] $m[2] $m[3] $m[4] $m[5] $m[6] $m[7] $m[8] $m[9] $m[10] $m[11] $m[12] $m[13] $m[14] $m[15] $sel[$j];\n                if ($key) setKeyframe -at translate -at rotate -at scale $sel[$j];\n            }\n        }\n    }\n    currentTime $now;\n    undoInfo -cck;\n    $cueninXformRelAuto = 0;\n} else {\n    global float $cueninXformRel[];\n    string $s[] = `ls -sl -l`;\n    if (size($s) < 2) error \"Select the objects, then the one they follow last.\";\n    string $p = $s[size($s) - 1];\n    $s = stringArrayRemoveAtIndex(size($s) - 1, $s);\n    float $a = `currentTime -q`;\n    float $b = $a;\n    clear $cueninXformRel;\n    $cueninXformRel[0] = $a;\n    $cueninXformRel[1] = $b;\n    $cueninXformRel[2] = size($s);\n    for ($f = $a; $f <= $b; $f++) {\n        float $pw[] = `getAttr -t $f ($p + \".worldInverseMatrix[0]\")`;\n        for ($obj in $s) {\n            float $w[] = `getAttr -t $f ($obj + \".worldMatrix[0]\")`;\n            for ($row = 0; $row < 4; $row++)\n                for ($col = 0; $col < 4; $col++) {\n                    float $x = 0;\n                    for ($q = 0; $q < 4; $q++) $x += $w[$row * 4 + $q] * $pw[$q * 4 + $col];\n                    $cueninXformRel[size($cueninXformRel)] = $x;\n                }\n        }\n    }\n    $cueninXformRelAuto = 1;\n    print \"Xform copied. Run again to paste.\\n\";\n}\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "N" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem31;
+
+        menuItem
+            -label "Paste-Bake Frames" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nglobal float $cueninXformRel[];\nfloat $d[] = $cueninXformRel;\nstring $sel[] = `ls -sl -l`;\nif (size($d) < 19 || size($sel) < 2) error \"Copy first, then select the objects and the one they follow last.\";\nstring $p = $sel[size($sel) - 1];\n$sel = stringArrayRemoveAtIndex(size($sel) - 1, $sel);\nglobal string $gPlayBackSlider;\nfloat $r[] = `timeControl -q -ra $gPlayBackSlider`;\nif (!`timeControl -q -rv $gPlayBackSlider`) {\n    $r[0] = `playbackOptions -q -min`;\n    $r[1] = `playbackOptions -q -max` + 1;\n}\nfloat $times[];\nfor ($x = $r[0]; $x < $r[1]; $x++) $times[size($times)] = $x;\nint $key = 1;\nint $n = $d[2];\nint $len = floor($d[1] - $d[0] + 1.5);\nfloat $now = `currentTime -q`;\nfloat $m[];\nundoInfo -ock;\nfor ($t in $times) {\n    currentTime $t;\n    int $fi = floor($t - $d[0] + 0.5);\n    if ($fi < 0) $fi = 0;\n    if ($fi >= $len) $fi = $len - 1;\n    float $pw[] = `getAttr ($p + \".worldMatrix[0]\")`;\n    for ($j = 0; $j < size($sel); $j++) {\n        int $o = $j;\n        if ($n == 1) $o = 0;\n        if ($o < $n) {\n            int $b = 3 + ($fi * $n + $o) * 16;\n            for ($row = 0; $row < 4; $row++)\n                for ($col = 0; $col < 4; $col++) {\n                    $m[$row * 4 + $col] = 0;\n                    for ($q = 0; $q < 4; $q++) $m[$row * 4 + $col] += $d[$b + $row * 4 + $q] * $pw[$q * 4 + $col];\n                }\n            xform -ws -m $m[0] $m[1] $m[2] $m[3] $m[4] $m[5] $m[6] $m[7] $m[8] $m[9] $m[10] $m[11] $m[12] $m[13] $m[14] $m[15] $sel[$j];\n            if ($key) setKeyframe -at translate -at rotate -at scale $sel[$j];\n        }\n    }\n}\ncurrentTime $now;\nundoInfo -cck;\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "S" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem32;
+
+        menuItem
+            -label "Paste Next Frame" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nglobal float $cueninXformRel[];\nfloat $d[] = $cueninXformRel;\nstring $sel[] = `ls -sl -l`;\nif (size($d) < 19 || size($sel) < 2) error \"Copy first, then select the objects and the one they follow last.\";\nstring $p = $sel[size($sel) - 1];\n$sel = stringArrayRemoveAtIndex(size($sel) - 1, $sel);\nfloat $times[];\n$times[0] = `currentTime -q` + 1;\nint $key = 1;\nint $n = $d[2];\nint $len = floor($d[1] - $d[0] + 1.5);\nfloat $now = `currentTime -q`;\nfloat $m[];\nundoInfo -ock;\nfor ($t in $times) {\n    currentTime $t;\n    int $fi = floor($t - $d[0] + 0.5);\n    if ($fi < 0) $fi = 0;\n    if ($fi >= $len) $fi = $len - 1;\n    float $pw[] = `getAttr ($p + \".worldMatrix[0]\")`;\n    for ($j = 0; $j < size($sel); $j++) {\n        int $o = $j;\n        if ($n == 1) $o = 0;\n        if ($o < $n) {\n            int $b = 3 + ($fi * $n + $o) * 16;\n            for ($row = 0; $row < 4; $row++)\n                for ($col = 0; $col < 4; $col++) {\n                    $m[$row * 4 + $col] = 0;\n                    for ($q = 0; $q < 4; $q++) $m[$row * 4 + $col] += $d[$b + $row * 4 + $q] * $pw[$q * 4 + $col];\n                }\n            xform -ws -m $m[0] $m[1] $m[2] $m[3] $m[4] $m[5] $m[6] $m[7] $m[8] $m[9] $m[10] $m[11] $m[12] $m[13] $m[14] $m[15] $sel[$j];\n            if ($key) setKeyframe -at translate -at rotate -at scale $sel[$j];\n        }\n    }\n}\nundoInfo -cck;\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "SE" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem33;
+
+        menuItem
+            -label "Copy Playback Range" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nglobal float $cueninXformRel[];\nstring $s[] = `ls -sl -l`;\nif (size($s) < 2) error \"Select the objects, then the one they follow last.\";\nstring $p = $s[size($s) - 1];\n$s = stringArrayRemoveAtIndex(size($s) - 1, $s);\nfloat $a = `playbackOptions -q -min`;\nfloat $b = `playbackOptions -q -max`;\nclear $cueninXformRel;\n$cueninXformRel[0] = $a;\n$cueninXformRel[1] = $b;\n$cueninXformRel[2] = size($s);\nfor ($f = $a; $f <= $b; $f++) {\n    float $pw[] = `getAttr -t $f ($p + \".worldInverseMatrix[0]\")`;\n    for ($obj in $s) {\n        float $w[] = `getAttr -t $f ($obj + \".worldMatrix[0]\")`;\n        for ($row = 0; $row < 4; $row++)\n            for ($col = 0; $col < 4; $col++) {\n                float $x = 0;\n                for ($q = 0; $q < 4; $q++) $x += $w[$row * 4 + $q] * $pw[$q * 4 + $col];\n                $cueninXformRel[size($cueninXformRel)] = $x;\n            }\n    }\n}\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "W" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem34;
+
+        menuItem
+            -label "Paste All Keys" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nglobal float $cueninXformRel[];\nfloat $d[] = $cueninXformRel;\nstring $sel[] = `ls -sl -l`;\nif (size($d) < 19 || size($sel) < 2) error \"Copy first, then select the objects and the one they follow last.\";\nstring $p = $sel[size($sel) - 1];\n$sel = stringArrayRemoveAtIndex(size($sel) - 1, $sel);\nfloat $all[] = sort(`keyframe -q -tc $sel`);\nfloat $times[];\nfor ($x in $all) if (!size($times) || $x != $times[size($times) - 1]) $times[size($times)] = $x;\nif (!size($times)) $times[0] = `currentTime -q`;\nint $key = 1;\nint $n = $d[2];\nint $len = floor($d[1] - $d[0] + 1.5);\nfloat $now = `currentTime -q`;\nfloat $m[];\nundoInfo -ock;\nfor ($t in $times) {\n    currentTime $t;\n    int $fi = floor($t - $d[0] + 0.5);\n    if ($fi < 0) $fi = 0;\n    if ($fi >= $len) $fi = $len - 1;\n    float $pw[] = `getAttr ($p + \".worldMatrix[0]\")`;\n    for ($j = 0; $j < size($sel); $j++) {\n        int $o = $j;\n        if ($n == 1) $o = 0;\n        if ($o < $n) {\n            int $b = 3 + ($fi * $n + $o) * 16;\n            for ($row = 0; $row < 4; $row++)\n                for ($col = 0; $col < 4; $col++) {\n                    $m[$row * 4 + $col] = 0;\n                    for ($q = 0; $q < 4; $q++) $m[$row * 4 + $col] += $d[$b + $row * 4 + $q] * $pw[$q * 4 + $col];\n                }\n            xform -ws -m $m[0] $m[1] $m[2] $m[3] $m[4] $m[5] $m[6] $m[7] $m[8] $m[9] $m[10] $m[11] $m[12] $m[13] $m[14] $m[15] $sel[$j];\n            if ($key) setKeyframe -at translate -at rotate -at scale $sel[$j];\n        }\n    }\n}\ncurrentTime $now;\nundoInfo -cck;\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "E" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem35;
+
+    setParent -m ..;
+
+    menuItem
+        -label "Align" 
+        -divider 0
+        -subMenu 1
+        -tearOff 0
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "E" 
+        -allowOptionBoxes 1
+        -enableCommandRepeat 1
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem36;
+
+        menuItem
+            -label "Align Objects" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nstring $s[] = `ls -sl`;\nif (size($s) < 2) error \"Select the objects to move, then the target last.\";\nmatchTransform -pos -rot $s;\nif (`autoKeyframe -q -st`) setKeyframe -at translate -at rotate -at scale (stringArrayRemoveAtIndex(size($s) - 1, $s));\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "N" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem37;
+
+        menuItem
+            -label "Location" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nstring $s[] = `ls -sl`;\nif (size($s) < 2) error \"Select the objects to move, then the target last.\";\nmatchTransform -pos $s;\nif (`autoKeyframe -q -st`) setKeyframe -at translate -at rotate -at scale (stringArrayRemoveAtIndex(size($s) - 1, $s));\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "NE" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem38;
+
+        menuItem
+            -label "Rotation" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nstring $s[] = `ls -sl`;\nif (size($s) < 2) error \"Select the objects to move, then the target last.\";\nmatchTransform -rot $s;\nif (`autoKeyframe -q -st`) setKeyframe -at translate -at rotate -at scale (stringArrayRemoveAtIndex(size($s) - 1, $s));\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "E" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem39;
+
+        menuItem
+            -label "Scale" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nstring $s[] = `ls -sl`;\nif (size($s) < 2) error \"Select the objects to move, then the target last.\";\nmatchTransform -scl $s;\nif (`autoKeyframe -q -st`) setKeyframe -at translate -at rotate -at scale (stringArrayRemoveAtIndex(size($s) - 1, $s));\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "SE" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem40;
+
+        menuItem
+            -label "Scale (All Keys)" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nstring $s[] = `ls -sl`;\nif (size($s) < 2) error \"Select the objects to move, then the target last.\";\nstring $obj[] = stringArrayRemoveAtIndex(size($s) - 1, $s);\nfloat $all[] = sort(`keyframe -q -tc $obj`);\nfloat $times[];\nfor ($x in $all) if (!size($times) || $x != $times[size($times) - 1]) $times[size($times)] = $x;\nif (!size($times)) $times[0] = `currentTime -q`;\nfloat $now = `currentTime -q`;\nundoInfo -ock;\nfor ($t in $times) {\n    currentTime $t;\n    matchTransform -scl $s;\n    setKeyframe -at translate -at rotate -at scale $obj;\n}\ncurrentTime $now;\nundoInfo -cck;\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "SW" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem41;
+
+        menuItem
+            -label "Rotation (All Keys)" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nstring $s[] = `ls -sl`;\nif (size($s) < 2) error \"Select the objects to move, then the target last.\";\nstring $obj[] = stringArrayRemoveAtIndex(size($s) - 1, $s);\nfloat $all[] = sort(`keyframe -q -tc $obj`);\nfloat $times[];\nfor ($x in $all) if (!size($times) || $x != $times[size($times) - 1]) $times[size($times)] = $x;\nif (!size($times)) $times[0] = `currentTime -q`;\nfloat $now = `currentTime -q`;\nundoInfo -ock;\nfor ($t in $times) {\n    currentTime $t;\n    matchTransform -rot $s;\n    setKeyframe -at translate -at rotate -at scale $obj;\n}\ncurrentTime $now;\nundoInfo -cck;\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "W" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem42;
+
+        menuItem
+            -label "Location (All Keys)" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nstring $s[] = `ls -sl`;\nif (size($s) < 2) error \"Select the objects to move, then the target last.\";\nstring $obj[] = stringArrayRemoveAtIndex(size($s) - 1, $s);\nfloat $all[] = sort(`keyframe -q -tc $obj`);\nfloat $times[];\nfor ($x in $all) if (!size($times) || $x != $times[size($times) - 1]) $times[size($times)] = $x;\nif (!size($times)) $times[0] = `currentTime -q`;\nfloat $now = `currentTime -q`;\nundoInfo -ock;\nfor ($t in $times) {\n    currentTime $t;\n    matchTransform -pos $s;\n    setKeyframe -at translate -at rotate -at scale $obj;\n}\ncurrentTime $now;\nundoInfo -cck;\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "NW" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem43;
+
+        menuItem
+            -label "Align (All Keys)" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "{\nstring $s[] = `ls -sl`;\nif (size($s) < 2) error \"Select the objects to move, then the target last.\";\nstring $obj[] = stringArrayRemoveAtIndex(size($s) - 1, $s);\nfloat $all[] = sort(`keyframe -q -tc $obj`);\nfloat $times[];\nfor ($x in $all) if (!size($times) || $x != $times[size($times) - 1]) $times[size($times)] = $x;\nif (!size($times)) $times[0] = `currentTime -q`;\nfloat $now = `currentTime -q`;\nundoInfo -ock;\nfor ($t in $times) {\n    currentTime $t;\n    matchTransform -pos -rot $s;\n    setKeyframe -at translate -at rotate -at scale $obj;\n}\ncurrentTime $now;\nundoInfo -cck;\n}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "S" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem44;
+
+    setParent -m ..;
+
+    menuItem
+        -label "Objects" 
+        -divider 0
+        -subMenu 1
+        -tearOff 0
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "W" 
+        -allowOptionBoxes 1
+        -enableCommandRepeat 1
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem45;
+
+        menuItem
+            -label "Copy" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "CopySelected;" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "NW" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem46;
+
+        menuItem
+            -label "Paste" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "cutCopyPaste \"paste\";" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "NE" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem47;
+
+    setParent -m ..;
+
+    menuItem
+        -label "Duplicate" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "Duplicate;" 
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "S" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem48;
+
+setParent -m ..;
+

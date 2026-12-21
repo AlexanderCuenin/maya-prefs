@@ -1,0 +1,31 @@
+{
+global float $cueninXform[];
+float $d[] = $cueninXform;
+string $sel[] = `ls -sl -l`;
+if (size($d) < 19 || !size($sel)) error "Copy first, then select what to paste onto.";
+float $times[];
+$times[0] = `currentTime -q` + 1;
+int $key = 1;
+int $n = $d[2];
+int $len = floor($d[1] - $d[0] + 1.5);
+float $now = `currentTime -q`;
+float $m[];
+undoInfo -ock;
+for ($t in $times) {
+    currentTime $t;
+    int $fi = floor($t - $d[0] + 0.5);
+    if ($fi < 0) $fi = 0;
+    if ($fi >= $len) $fi = $len - 1;
+    for ($j = 0; $j < size($sel); $j++) {
+        int $o = $j;
+        if ($n == 1) $o = 0;
+        if ($o < $n) {
+            int $b = 3 + ($fi * $n + $o) * 16;
+            for ($i = 0; $i < 16; $i++) $m[$i] = $d[$b + $i];
+            xform -ws -m $m[0] $m[1] $m[2] $m[3] $m[4] $m[5] $m[6] $m[7] $m[8] $m[9] $m[10] $m[11] $m[12] $m[13] $m[14] $m[15] $sel[$j];
+            if ($key) setKeyframe -at translate -at rotate -at scale $sel[$j];
+        }
+    }
+}
+undoInfo -cck;
+}

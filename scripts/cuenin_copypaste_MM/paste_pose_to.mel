@@ -1,0 +1,33 @@
+{
+global string $gPlayBackSlider;
+if (!`optionVar -ex "cuenin_copiedPose"`) error "Copy a pose first.";
+string $k[] = `optionVar -q "cuenin_copiedPose"`;
+float $v[] = `optionVar -q "cuenin_copiedPoseValues"`;
+string $sel[] = `ls -sl`;
+string $t[];
+tokenize $k[size($k) - 1] " " $t;
+int $one = $t[0] == "0";
+int $hl = `timeControl -q -rv $gPlayBackSlider`;
+float $r[] = `timeControl -q -ra $gPlayBackSlider`;
+undoInfo -ock;
+for ($j = 0; $j < size($sel); $j++) {
+    string $leaf = `match "[^:|]*$" $sel[$j]`;
+    int $byName = 0;
+    for ($e in $k) {
+        tokenize $e " " $t;
+        if (`match "[^:|]*$" $t[1]` == $leaf) $byName = 1;
+    }
+    float $times[] = `keyframe -q -sl -tc $sel[$j]`;
+    if (!size($times) && $hl) $times = `keyframe -q -tc -t ($r[0] + ":" + ($r[1] - 1)) $sel[$j]`;
+    if (!size($times) && !$hl) $times = `keyframe -q -tc $sel[$j]`;
+    if (!size($times)) $times[0] = `currentTime -q`;
+    for ($i = 0; $i < size($k); $i++) {
+        tokenize $k[$i] " " $t;
+        int $use = $byName ? (`match "[^:|]*$" $t[1]` == $leaf) : ($one || (int)$t[0] == $j);
+        string $p = $sel[$j] + "." + $t[2];
+        if ($use && `objExists $p` && `getAttr -se $p`)
+            for ($tm in $times) setKeyframe -t $tm -v $v[$i] $p;
+    }
+}
+undoInfo -cck;
+}

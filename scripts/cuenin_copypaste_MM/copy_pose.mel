@@ -1,0 +1,9 @@
+{
+optionVar -ca "cuenin_copiedPose" -ca "cuenin_copiedPoseValues";
+string $s[] = `ls -sl`;
+for ($i = 0; $i < size($s); $i++)
+    for ($a in `listAttr -k -u -s $s[$i]`) {
+        optionVar -sva "cuenin_copiedPose" ($i + " " + $s[$i] + " " + $a);
+        optionVar -fva "cuenin_copiedPoseValues" `getAttr ($s[$i] + "." + $a)`;
+    }
+}

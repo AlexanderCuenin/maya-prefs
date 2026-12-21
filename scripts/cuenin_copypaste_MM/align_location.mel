@@ -1,0 +1,6 @@
+{
+string $s[] = `ls -sl`;
+if (size($s) < 2) error "Select the objects to move, then the target last.";
+matchTransform -pos $s;
+if (`autoKeyframe -q -st`) setKeyframe -at translate -at rotate -at scale (stringArrayRemoveAtIndex(size($s) - 1, $s));
+}

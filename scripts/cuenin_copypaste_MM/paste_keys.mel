@@ -1,0 +1,4 @@
+{
+float $t = `currentTime -q`;
+pasteKey -t $t -o merge;
+}

@@ -1,0 +1,18 @@
+{
+string $s[] = `ls -sl`;
+if (size($s) < 2) error "Select the objects to move, then the target last.";
+string $obj[] = stringArrayRemoveAtIndex(size($s) - 1, $s);
+float $all[] = sort(`keyframe -q -tc $obj`);
+float $times[];
+for ($x in $all) if (!size($times) || $x != $times[size($times) - 1]) $times[size($times)] = $x;
+if (!size($times)) $times[0] = `currentTime -q`;
+float $now = `currentTime -q`;
+undoInfo -ock;
+for ($t in $times) {
+    currentTime $t;
+    matchTransform -pos $s;
+    setKeyframe -at translate -at rotate -at scale $obj;
+}
+currentTime $now;
+undoInfo -cck;
+}

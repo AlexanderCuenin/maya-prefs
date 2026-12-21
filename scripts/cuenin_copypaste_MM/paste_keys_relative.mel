@@ -1,0 +1,19 @@
+{
+float $t = `currentTime -q`;
+float $e = $t + `optionVar -q "cuenin_copiedKeyLength"`;
+string $p[];
+float $v[];
+for ($n in `ls -sl -l`)
+    for ($a in `listAttr -k -u -s $n`) {
+        $p[size($p)] = $n + "." + $a;
+        $v[size($v)] = `getAttr -t $t ($n + "." + $a)`;
+    }
+undoInfo -ock;
+pasteKey -t $t -o merge;
+for ($i = 0; $i < size($p); $i++) {
+    float $d = $v[$i] - `getAttr -t $t $p[$i]`;
+    if ($d != 0 && `keyframe -q -kc -t ($t + ":" + $e) $p[$i]`)
+        keyframe -e -r -vc $d -t ($t + ":" + $e) $p[$i];
+}
+undoInfo -cck;
+}

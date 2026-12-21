@@ -1,0 +1,7 @@
+{
+string $f[] = `fileDialog2 -ff "Anim (*.anim)" -fm 0 -cap "Export Animation"`;
+if (size($f)) {
+    if (!`pluginInfo -q -l animImportExport`) loadPlugin animImportExport;
+    file -f -typ "animExport" -es -op "precision=8;intValue=17;nodeNames=1;verboseUnits=0;whichRange=1;options=keys;hierarchy=none;controlPoints=0;shapes=0;helpPictures=0;useChannelBox=0;copyKeyCmd=-animation objects -option keys -hierarchy none -controlPoints 0 -shape 0 " $f[0];
+}
+}

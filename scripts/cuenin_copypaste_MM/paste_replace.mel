@@ -1,0 +1,3 @@
+{
+pasteKey -t `optionVar -q "cuenin_copiedAnimStart"` -o replaceCompletely;
+}
