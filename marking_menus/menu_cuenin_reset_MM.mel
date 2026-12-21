@@ -126,7 +126,7 @@
         menuEditorMenuItem6;
 
     menuItem
-        -label "Reset Pose" 
+        -label "Reset All" 
         -divider 0
         -subMenu 0
         -tearOff 0
