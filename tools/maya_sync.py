@@ -114,6 +114,7 @@ class _Log(object):
         self.lines.append(msg)
         if not self.quiet:
             print("[maya_sync] " + msg)
+            _panel_log(msg)
 
     def change(self, msg):
         self.changes.append(msg)
@@ -1510,6 +1511,7 @@ def export_zip(path, only=None):
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("[maya_sync] Exported your prefs to %s" % path)
+    _panel_log("Exported to %s" % path)
     return path
 
 
@@ -1587,34 +1589,38 @@ def _pick_source(*_):
     show()
 
 
+def _panel_log(msg):
+    field = WINDOW + "Log"
+    try:
+        if cmds is not None and cmds.scrollField(field, exists=True):
+            cmds.scrollField(field, e=True, insertText=msg + "\n", insertionPosition=0)
+    except Exception:
+        pass
+
+
 def show():
     if cmds.window(WINDOW, exists=True):
         cmds.deleteUI(WINDOW)
-    cmds.window(WINDOW, title="Maya Prefs Sync", width=320, sizeable=False,
-                resizeToFitChildren=True)
-    cmds.columnLayout(adjustableColumn=True, rowSpacing=4, columnOffset=("both", 8))
-    cmds.separator(height=4, style="none")
-    cmds.text(label="Prefs", align="left", font="boldLabelFont")
+    cmds.window(WINDOW, title="Maya Prefs Sync", widthHeight=(440, 600))
+    col = cmds.columnLayout(adjustableColumn=True, rowSpacing=4, columnOffset=("both", 8))
+    cmds.separator(height=6, style="none")
+    cmds.text(label="Maya %s  |  prefs: %s" % (_maya_version(), prefs_dir()), align="left")
+
+    cmds.frameLayout(label="What to sync", collapsable=False, marginWidth=8, marginHeight=6)
+    cmds.columnLayout(adjustableColumn=True, rowSpacing=2)
     current = machine_choices()
     for cat, label in CATEGORY_LABELS:
         cmds.checkBox(label=label, value=current[cat],
                       changeCommand=lambda on, c=cat: set_machine_choices({c: on}))
-    cmds.separator(height=8, style="none")
-
-    tabs = cmds.tabLayout(innerMarginWidth=8, innerMarginHeight=8)
-    local = cmds.columnLayout(adjustableColumn=True, rowSpacing=6)
-    cmds.text(label="A .zip of the ticked prefs, for any computer.", align="left")
+    cmds.setParent(col)
 
     def _export(*_):
-        stamp = datetime.date.today().isoformat()
+        name = "maya_prefs_%s.zip" % datetime.date.today().isoformat()
         picked = cmds.fileDialog2(fileMode=0, fileFilter="Zip (*.zip)", caption="Export prefs",
-                                  startingDirectory=os.path.join(os.path.expanduser("~"),
-                                                                    "maya_prefs_%s.zip" % stamp))
+                                  startingDirectory=os.path.join(os.path.expanduser("~"), name))
         if picked:
             path = picked[0] if picked[0].lower().endswith(".zip") else picked[0] + ".zip"
             export_zip(path)
-            cmds.inViewMessage(amg="Exported to " + os.path.basename(path),
-                               pos="topCenter", fade=True, fadeStayTime=2500)
 
     def _import(*_):
         picked = cmds.fileDialog2(fileMode=1, fileFilter="Zip (*.zip)", caption="Import prefs")
@@ -1622,30 +1628,32 @@ def show():
             try:
                 import_zip(picked[0])
             except Exception as exc:
-                cmds.confirmDialog(title="Maya Prefs Sync", button=["OK"],
-                                   message="Import failed:\n%s" % exc)
-
-    cmds.button(label="Import", height=30, command=_import)
-    cmds.button(label="Export", height=30, command=_export)
-    cmds.setParent("..")
-
-    git = cmds.columnLayout(adjustableColumn=True, rowSpacing=6)
-    state = _read_json(_local_state_path(), {}) or {}
-    cmds.rowLayout(numberOfColumns=2, adjustableColumn=1)
-    cmds.text(label="From: %s   Last pull: %s" % (
-        os.path.basename(source_folder().rstrip("/\\")) if source_folder() else REPO,
-        (state.get("synced") or "never")[:16].replace("T", " ")), align="left")
-    cmds.button(label="Change...", command=_pick_source)
-    cmds.setParent("..")
-    cmds.button(label="Pull", height=30, command=lambda *_: sync())
-    field = cmds.textField(placeholderText="What did you change? (optional)")
+                _panel_log("Import failed: %s" % exc)
 
     def _push(*_):
         if _ask_token():
-            push(cmds.textField(field, q=True, text=True) or None)
-    cmds.button(label="Push", height=30, command=_push, enable=not source_folder())
-    cmds.setParent("..")
+            push()
+
+    blue, green = (0.33, 0.45, 0.55), (0.36, 0.5, 0.38)
+    tabs = cmds.tabLayout(innerMarginWidth=6, innerMarginHeight=6)
+    local = cmds.columnLayout(adjustableColumn=True, rowSpacing=4)
+    cmds.text(label="A .zip of the ticked prefs, for any computer.", align="left")
+    cmds.rowLayout(numberOfColumns=2, adjustableColumn=1, columnAttach2=("both", "both"))
+    cmds.button(label="Export...", height=36, command=_export, backgroundColor=blue)
+    cmds.button(label="Import...", height=36, command=_import, backgroundColor=green)
+    cmds.setParent(tabs)
+    git = cmds.columnLayout(adjustableColumn=True, rowSpacing=4)
+    cmds.rowLayout(numberOfColumns=2, adjustableColumn=1)
+    cmds.text(label="From: %s" % (source_folder() or REPO), align="left")
+    cmds.button(label="Change...", height=20, command=_pick_source)
+    cmds.setParent(git)
+    cmds.rowLayout(numberOfColumns=2, adjustableColumn=1, columnAttach2=("both", "both"))
+    cmds.button(label="Push", height=36, command=_push, backgroundColor=blue,
+                enable=not source_folder())
+    cmds.button(label="Pull", height=36, command=lambda *_: sync(), backgroundColor=green)
+    cmds.setParent(tabs)
     cmds.tabLayout(tabs, e=True, tabLabel=((local, "Local file"), (git, "GitHub")))
-    cmds.setParent("..")
-    cmds.separator(height=4, style="none")
+    cmds.setParent(col)
+    cmds.scrollField(WINDOW + "Log", editable=False, wordWrap=True, height=200,
+                     text="Newest messages appear at the top.\n")
     cmds.showWindow(WINDOW)
