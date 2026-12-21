@@ -28,6 +28,18 @@
           "label": "Linear",
           "position": "W",
           "script": "linear.mel"
+        },
+        {
+          "label": "Spline Global",
+          "script": "spline_global.mel"
+        },
+        {
+          "label": "Step Global",
+          "script": "step_global.mel"
+        },
+        {
+          "label": "Flat Global",
+          "script": "flat_global.mel"
         }
       ]
     },
@@ -69,22 +81,6 @@
     {
       "label": "Flop Keys",
       "script": "flop_keys.py"
-    },
-    {
-      "label": "separator",
-      "divider": true
-    },
-    {
-      "label": "Spline Global",
-      "script": "spline_global.mel"
-    },
-    {
-      "label": "Step Global",
-      "script": "step_global.mel"
-    },
-    {
-      "label": "Flat Global",
-      "script": "flat_global.mel"
     },
     {
       "label": "separator",
