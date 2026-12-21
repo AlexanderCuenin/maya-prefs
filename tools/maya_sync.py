@@ -1623,6 +1623,17 @@ def _panel_log(msg):
         pass
 
 
+def _two_buttons(left, right):
+    """Two buttons of the same width, side by side (label, command, color, enabled)."""
+    form = cmds.formLayout()
+    a, b = [cmds.button(label=l, height=36, command=c, backgroundColor=col, enable=on)
+            for l, c, col, on in (left, right)]
+    cmds.formLayout(form, e=True,
+                    attachForm=[(a, "left", 0), (a, "top", 0), (b, "right", 0), (b, "top", 0)],
+                    attachPosition=[(a, "right", 2, 50), (b, "left", 2, 50)])
+    cmds.setParent("..")
+
+
 def show():
     if cmds.window(WINDOW, exists=True):
         cmds.deleteUI(WINDOW)
@@ -1663,19 +1674,15 @@ def show():
     tabs = cmds.tabLayout(innerMarginWidth=6, innerMarginHeight=6)
     local = cmds.columnLayout(adjustableColumn=True, rowSpacing=4)
     cmds.text(label="A .zip of the ticked prefs, for any computer.", align="left")
-    cmds.rowLayout(numberOfColumns=2, adjustableColumn=1, columnAttach2=("both", "both"))
-    cmds.button(label="Export...", height=36, command=_export, backgroundColor=blue)
-    cmds.button(label="Import...", height=36, command=_import, backgroundColor=green)
+    _two_buttons(("Export...", _export, blue, True), ("Import...", _import, green, True))
     cmds.setParent(tabs)
     git = cmds.columnLayout(adjustableColumn=True, rowSpacing=4)
     cmds.rowLayout(numberOfColumns=2, adjustableColumn=1)
     cmds.text(label="From: %s" % (source_folder() or REPO), align="left")
     cmds.button(label="Change...", height=20, command=_pick_source)
     cmds.setParent(git)
-    cmds.rowLayout(numberOfColumns=2, adjustableColumn=1, columnAttach2=("both", "both"))
-    cmds.button(label="Push", height=36, command=_push, backgroundColor=blue,
-                enable=not source_folder())
-    cmds.button(label="Pull", height=36, command=lambda *_: sync(), backgroundColor=green)
+    _two_buttons(("Push", _push, blue, not source_folder()),
+                 ("Pull", lambda *_: sync(), green, True))
     cmds.setParent(tabs)
     cmds.tabLayout(tabs, e=True, tabLabel=((local, "Local file"), (git, "GitHub")))
     cmds.setParent(col)
