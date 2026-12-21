@@ -6,7 +6,6 @@
         -tearOff 0
         -command "{\nstring $c[] = `keyframe -q -sl -n`;\nfloat $t[] = sort(`keyframe -q -sl -tc`);\nif (!size($c)) {\n    $c = `keyframe -q -n`;\n    $t[0] = `playbackOptions -q -min`;\n    $t[1] = `playbackOptions -q -max`;\n}\nstring $p[];\nif (size($c)) $p = `listConnections -p 1 -s 0 -d 1 $c`;\nif (size($p)) bakeResults -sampleBy 1 -time ($t[0] + \":\" + $t[size($t) - 1]) -preserveOutsideKeys 1 -sparseAnimCurveBake 0 $p;\n}" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -28,7 +27,6 @@
         -tearOff 0
         -command "{\nstring $c[] = `keyframe -q -sl -n`;\nfloat $t[] = sort(`keyframe -q -sl -tc`);\nif (!size($c)) {\n    $c = `keyframe -q -n`;\n    $t[0] = `playbackOptions -q -min`;\n    $t[1] = `playbackOptions -q -max`;\n}\nstring $p[];\nif (size($c)) $p = `listConnections -p 1 -s 0 -d 1 $c`;\nif (size($p)) bakeResults -sampleBy 2 -time ($t[0] + \":\" + $t[size($t) - 1]) -preserveOutsideKeys 1 -sparseAnimCurveBake 0 $p;\n}" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -50,7 +48,6 @@
         -tearOff 0
         -command "{\nstring $c[] = `keyframe -q -sl -n`;\nfloat $t[] = sort(`keyframe -q -sl -tc`);\nif (!size($c)) {\n    $c = `keyframe -q -n`;\n    $t[0] = `playbackOptions -q -min`;\n    $t[1] = `playbackOptions -q -max`;\n}\nstring $p[];\nif (size($c)) $p = `listConnections -p 1 -s 0 -d 1 $c`;\nif (size($p)) bakeResults -sampleBy 3 -time ($t[0] + \":\" + $t[size($t) - 1]) -preserveOutsideKeys 1 -sparseAnimCurveBake 0 $p;\n}" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -72,7 +69,6 @@
         -tearOff 0
         -command "{\nstring $c[] = `keyframe -q -sl -n`;\nfloat $t[] = sort(`keyframe -q -sl -tc`);\nif (!size($c)) {\n    $c = `keyframe -q -n`;\n    $t[0] = `playbackOptions -q -min`;\n    $t[1] = `playbackOptions -q -max`;\n}\nstring $p[];\nif (size($c)) $p = `listConnections -p 1 -s 0 -d 1 $c`;\nif (size($p)) bakeResults -sampleBy 4 -time ($t[0] + \":\" + $t[size($t) - 1]) -preserveOutsideKeys 1 -sparseAnimCurveBake 0 $p;\n}" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -94,7 +90,6 @@
         -tearOff 0
         -command "{\nif (`promptDialog -t \"Bake\" -m \"Bake every N frames:\" -tx \"2\" -b \"Bake\" -b \"Cancel\" -db \"Bake\" -cb \"Cancel\" -ds \"Cancel\"` == \"Bake\") {\n    int $n = `promptDialog -q -tx`;\n    string $c[] = `keyframe -q -sl -n`;\n    float $t[] = sort(`keyframe -q -sl -tc`);\n    if (!size($c)) {\n        $c = `keyframe -q -n`;\n        $t[0] = `playbackOptions -q -min`;\n        $t[1] = `playbackOptions -q -max`;\n    }\n    string $p[];\n    if (size($c)) $p = `listConnections -p 1 -s 0 -d 1 $c`;\n    if (size($p) && $n > 0) bakeResults -sampleBy $n -time ($t[0] + \":\" + $t[size($t) - 1]) -preserveOutsideKeys 1 -sparseAnimCurveBake 0 $p;\n}\n}" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -116,7 +111,6 @@
         -tearOff 0
         -command "{\nstring $c[] = `keyframe -q -sl -n`;\nif (!size($c)) $c = `keyframe -q -n`;\nstring $p[];\nif (size($c)) $p = `listConnections -p 1 -s 0 -d 1 $c`;\nif (size($p)) {\n    undoInfo -ock;\n    bakeResults -sampleBy 1 -time (`playbackOptions -q -min` + \":\" + `playbackOptions -q -max`) -preserveOutsideKeys 1 -sparseAnimCurveBake 0 $p;\n    setInfinity -pri constant -poi constant $p;\n    undoInfo -cck;\n}\n}" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -138,7 +132,6 @@
         -tearOff 0
         -command "{\noptionVar -ca \"animTools_copiedKeyTimes\";\nfor ($t in `keyframe -q -sl -tc`) optionVar -fva \"animTools_copiedKeyTimes\" $t;\n}" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -160,7 +153,6 @@
         -tearOff 0
         -command "{\nstring $c[] = `keyframe -q -sl -n`;\nif (!size($c)) $c = `keyframe -q -n`;\nstring $p[];\nif (size($c)) $p = `listConnections -p 1 -s 0 -d 1 $c`;\nif (size($p) && `optionVar -ex \"animTools_copiedKeyTimes\"`) {\n    float $times[] = `optionVar -q \"animTools_copiedKeyTimes\"`;\n    undoInfo -ock;\n    for ($t in $times) {\n        setKeyframe -i -t $t $p;\n        selectKey -add -k -t $t $p;\n    }\n    undoInfo -cck;\n}\n}" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -182,7 +174,6 @@
         -subMenu 0
         -tearOff 0
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
@@ -202,7 +193,6 @@
         -tearOff 0
         -command "{\nstring $c[] = `keyframe -q -sl -n`;\nint $sl = size($c);\nif (!$sl) $c = `keyframe -q -n`;\nundoInfo -ock;\nfor ($x in stringArrayRemoveDuplicates($c)) {\n    float $t[] = `keyframe -q -tc $x`;\n    int $i[] = `keyframe -q -iv $x`;\n    if ($sl) {\n        $t = `keyframe -q -sl -tc $x`;\n        $i = `keyframe -q -sl -iv $x`;\n    }\n    for ($k = size($i) - 1; $k >= 0; $k--)\n        if (abs($t[$k] - floor($t[$k] + 0.5)) > 0.001) cutKey -cl -index $i[$k] $x;\n}\nundoInfo -cck;\n}" 
         -optionBox 0
-        -header 0
         -enable 1
         -visible 1
         -data 0
