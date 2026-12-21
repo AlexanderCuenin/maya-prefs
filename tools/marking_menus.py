@@ -1,14 +1,15 @@
 """
 Build marking menus from readable sources.
 
-Each marking menu lives in ``marking_menus_src/<menu name>/``:
+Each marking menu lives in ``scripts/<menu name>/``:
 
     menu.json            the layout: one entry per item, in order
     <item>.py / .mel     the code each item runs, as a normal script file
 
 ``python tools/marking_menus.py build`` turns every source folder into the
-``marking_menus/menu_<name>.mel`` file Maya reads (that's what gets synced).
-``python tools/marking_menus.py extract path/to/menu_X.mel`` goes the other way,
+``marking_menus/<name>.mel`` file Maya reads (that's what gets synced; the sync
+names it menu_<name>.mel in Maya, as Maya requires).
+``python tools/marking_menus.py extract path/to/X.mel`` goes the other way,
 for a marking menu made in Maya's Marking Menu Editor.
 
 menu.json item fields:
@@ -32,7 +33,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-SRC = os.path.join(ROOT, "marking_menus_src")
+SRC = os.path.join(ROOT, "scripts")
 OUT = os.path.join(ROOT, "marking_menus")
 
 # The order and defaults Maya's Marking Menu Editor writes.
@@ -126,7 +127,7 @@ def build_menu(folder):
         parts.append(_emit(_item_flags(item, folder), i))
         parts.append(u"\n")
     parts.append(u"setParent -m ..;\n\n")
-    return u"".join(parts), spec.get("file") or ("menu_%s.mel" % os.path.basename(folder))
+    return u"".join(parts), spec.get("file") or ("%s.mel" % os.path.basename(folder))
 
 
 _BUILT = os.path.join(SRC, ".built.json")  # hash of each .mel we last wrote
@@ -257,7 +258,7 @@ def extract(mel_path, out_root=SRC):
         text = json.dumps(spec, indent=2, ensure_ascii=False)
         fh.write(text if isinstance(text, type(u"")) else text.decode("utf-8"))
         fh.write(u"\n")
-    print("extracted %s -> marking_menus_src/%s (%d items)" % (fname, menu_name, len(items)))
+    print("extracted %s -> scripts/%s (%d items)" % (fname, menu_name, len(items)))
     return folder
 
 

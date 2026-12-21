@@ -204,8 +204,8 @@ try:
     assert "RecentFilesList" not in prefs["optionvars"] and "unrelatedPref" not in prefs["optionvars"]
     assert prefs["active_hotkey_set"] == "AlexKeys" and prefs["active_workspace"] == "MyAnim"
     assert prefs["playback"]["fps"] == "ntsc"
-    assert gh.exists("marking_menus/menu_AnimTools.mel")
-    assert not gh.exists("marking_menus/menu_ChangePanelLayout.mel")  # Maya default left out
+    assert gh.exists("marking_menus/AnimTools.mel")
+    assert not gh.exists("marking_menus/ChangePanelLayout.mel")  # Maya default left out
     assert gh.exists("shelves/shelf_Anim.mel") and gh.exists("hotkeys/AlexKeys.mhk")
     assert "AnimLayout" in json.loads(gh.read("panel_layouts.json"))
     assert ms.push(dry_run=True) == []          # nothing left to push
@@ -231,7 +231,7 @@ try:
     # 3. Claude edits the repo: change a setting, add a menu, delete a shelf
     p = json.loads(gh.read("prefs.json")); p["optionvars"]["timeSliderTickSize"] = 5
     gh.edit({"prefs.json": json.dumps(p, indent=2).encode(),
-             "marking_menus/menu_NewMM.mel": b"// new", "shelves/shelf_Anim.mel": None})
+             "marking_menus/NewMM.mel": b"// new", "shelves/shelf_Anim.mel": None})
     changes = ms.sync()
     print("pull after Claude edit:", changes)
     assert b.ov["timeSliderTickSize"] == 5
@@ -255,7 +255,7 @@ try:
     p = json.loads(gh.read("prefs.json"))
     assert p["optionvars"]["defaultTangentIn"] == "linear"       # B's change sent
     assert p["optionvars"]["graphEditorCurveColor"] == [4, 5, 6]  # Claude's change kept
-    assert gh.read("marking_menus/menu_PoseTools.mel") == b"// edited in maya"
+    assert gh.read("marking_menus/PoseTools.mel") == b"// edited in maya"
     assert b.ov["graphEditorCurveColor"] == [4, 5, 6]              # and B pulled it in
     assert ms.check() == []
 
@@ -270,7 +270,7 @@ try:
     # 7. Deleting something in Maya and pushing removes it from the repo
     os.remove(os.path.join(b.prefs, "markingMenus", "menu_NewMM.mel"))
     ms.push()
-    assert not gh.exists("marking_menus/menu_NewMM.mel")
+    assert not gh.exists("marking_menus/NewMM.mel")
 
     # 8. Machine A (still on the old copy) catches up; offline keeps last copy
     use(a)
@@ -295,7 +295,7 @@ try:
     assert not any("curveTangents" in c for c in ms.push(dry_run=True))
 
     # 10. A repo menu with a built-in's name is installed and never dropped by push
-    gh.edit({"marking_menus/menu_ChangePanelLayout.mel": b"// alex's own version"})
+    gh.edit({"marking_menus/ChangePanelLayout.mel": b"// alex's own version"})
     ms.sync()
     assert open(os.path.join(b.prefs, "markingMenus", "menu_ChangePanelLayout.mel")).read() == "// alex's own version"
     assert ms.push(dry_run=True) == []
@@ -318,7 +318,7 @@ try:
     c.ov["timeSliderTickSize"] = 42
     assert ms.push(dry_run=True) == [], ms.push(dry_run=True)
     open(os.path.join(c.prefs, "markingMenus", "menu_WorkMM.mel"), "w").write("// made at work")
-    assert [x for x in ms.push(dry_run=True) if "menu_WorkMM" in x]
+    assert [x for x in ms.push(dry_run=True) if "marking_menus/WorkMM.mel" in x]
     assert not gh.exists("shelves/shelf_Studio.mel")
     assert ms.load_config()["sync"]["shelves"] is False
     use(b)
@@ -326,13 +326,13 @@ try:
 
     # 13. A pull that changes something offers a restart; nothing changed, no prompt
     b.dialogs = []
-    gh.edit({"marking_menus/menu_Restart.mel": b"// new"})
+    gh.edit({"marking_menus/Restart.mel": b"// new"})
     ms.sync()
     assert len(b.dialogs) == 1 and "Restart Maya" in b.dialogs[0] and not b.quit_called
     ms.sync()
     assert len(b.dialogs) == 1
     b.answer = "Quit Maya now"
-    gh.edit({"marking_menus/menu_Restart.mel": b"// newer"})
+    gh.edit({"marking_menus/Restart.mel": b"// newer"})
     ms.sync()
     assert b.quit_called is True  # asks to save, never forced
     b.dialogs, b.answer, b.quit_called = [], "Later", False
@@ -340,6 +340,16 @@ try:
     ms.startup()  # startup loads files before the UI, so it never asks
     for fn in b.deferred: fn()
     assert b.dialogs == []
+
+    # 14. A repo file that still has Maya's menu_ prefix installs under the same name
+    use(b)
+    gh.edit({"marking_menus/menu_Legacy.mel": b"// legacy"})
+    ms.sync()
+    assert open(os.path.join(b.prefs, "markingMenus", "menu_Legacy.mel")).read() == "// legacy"
+    assert not os.path.exists(os.path.join(b.prefs, "markingMenus", "menu_menu_Legacy.mel"))
+    gh.edit({"marking_menus/menu_Legacy.mel": None})
+    ms.sync()
+    assert not os.path.exists(os.path.join(b.prefs, "markingMenus", "menu_Legacy.mel"))
 
     # 11. No token -> push refuses politely
     gh.online = True
