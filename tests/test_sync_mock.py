@@ -461,6 +461,13 @@ try:
     use(a)
     assert not [c for c in ms.push(dry_run=True) if "shelves/" in c or "icons/" in c]
 
+    # 20. A token that can't write (403) is reported, not a crash
+    def refuse(*a): raise ms.HTTPError("u", 403, "Forbidden", {}, None)
+    ms._commit = refuse
+    open(os.path.join(a.prefs, "shelves", "shelf_Anim.mel"), "a").write("\n// edit")
+    assert ms.push() == [] and ms._push_denied == [403]
+    ms._commit = gh.commit
+
     # 11. No token -> push refuses politely
     gh.online = True
     ms._token = lambda: ""
