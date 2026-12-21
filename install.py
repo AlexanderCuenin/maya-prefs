@@ -113,7 +113,7 @@ def onMayaDroppedPythonFile(*_args):
         with open(setup, "a") as fh:
             fh.write(("\n" if text and not text.endswith("\n") else "") + BLOCK)
 
-    maya_sync.sync()  # then pull, shelves included if picked
+    maya_sync.sync(prompt_restart=False)  # then pull; restart is offered at the end
     maya_sync.add_menu()
 
     # Shelf button, unless one of the synced shelves already has it
@@ -132,9 +132,12 @@ def onMayaDroppedPythonFile(*_args):
                          command="import maya_sync\nmaya_sync.show()")
         mel.eval("saveAllShelves $gShelfTopLevel")
     maya_sync.show()
-    cmds.confirmDialog(title="Maya Prefs Sync", button=["OK"], message=(
-        "Installed.\n\nMaya now syncs with %s every time it starts.\n"
-        "Pull, check and push from the 'Prefs Sync' menu or shelf button.%s\n\n"
-        "Startup hook: %s" % (maya_sync.REPO,
-                              "" if have else "\nThe new shelf button stays if you push once.",
-                              setup)))
+    done = ("Installed.\n\nMaya now syncs with %s every time it starts.\n"
+            "Pull, check and push from the 'Prefs Sync' menu or shelf button.%s\n\n"
+            "Startup hook: %s" % (maya_sync.REPO,
+                                  "" if have else "\nThe new shelf button stays if you push once.",
+                                  setup))
+    if hasattr(maya_sync, "ask_restart"):
+        maya_sync.ask_restart(done)
+    else:
+        cmds.confirmDialog(title="Maya Prefs Sync", button=["OK"], message=done)

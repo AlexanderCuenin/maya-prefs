@@ -122,6 +122,9 @@ class Maya(FakeMaya):
         if setCurrent: self.ws = setCurrent; return
         return self.ws
     def evalDeferred(self, fn, lowestPriority=False): self.deferred.append(fn)
+    dialogs, answer, quit_called = [], "Later", False
+    def confirmDialog(self, **kw): self.dialogs.append(kw.get("message")); return self.answer
+    def quit(self, force=False): self.quit_called = (not force) or "forced"
     def inViewMessage(self, **kw): self.last_message = kw.get("amg")
 
 
@@ -320,6 +323,23 @@ try:
     assert ms.load_config()["sync"]["shelves"] is False
     use(b)
     assert ms.load_config()["sync"]["shelves"] is True  # B keeps everything
+
+    # 13. A pull that changes something offers a restart; nothing changed, no prompt
+    b.dialogs = []
+    gh.edit({"marking_menus/menu_Restart.mel": b"// new"})
+    ms.sync()
+    assert len(b.dialogs) == 1 and "Restart Maya" in b.dialogs[0] and not b.quit_called
+    ms.sync()
+    assert len(b.dialogs) == 1
+    b.answer = "Quit Maya now"
+    gh.edit({"marking_menus/menu_Restart.mel": b"// newer"})
+    ms.sync()
+    assert b.quit_called is True  # asks to save, never forced
+    b.dialogs, b.answer, b.quit_called = [], "Later", False
+    b.deferred = []
+    ms.startup()  # startup loads files before the UI, so it never asks
+    for fn in b.deferred: fn()
+    assert b.dialogs == []
 
     # 11. No token -> push refuses politely
     gh.online = True

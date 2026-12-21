@@ -25,7 +25,7 @@ The repo starts out with just the tool and your two new marking menus. To put th
 
 | Button | What it does |
 |---|---|
-| Pull from GitHub | Same as startup: make Maya match the repo |
+| Pull from GitHub | Same as startup: make Maya match the repo. If anything changed, it offers to quit Maya so everything loads cleanly when you reopen it (Maya still asks to save your scene) |
 | Check | Lists what differs in the Script Editor, changes nothing |
 | Push my Maya changes to GitHub | Sends what **you** changed in Maya since the last sync |
 | Choose what this computer syncs | Tick only the categories this machine should take, e.g. just marking menus at work |

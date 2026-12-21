@@ -844,10 +844,31 @@ def _message(log, apply=True):
         pass
 
 
-def sync(offline=False):
-    """Pull from GitHub and make Maya match the repo. Returns the change list."""
+def ask_restart(text=None):
+    """Offer to quit Maya so new marking menus, shelves, hotkeys and
+    workspaces load cleanly. Maya still asks to save an unsaved scene."""
+    try:
+        if cmds.about(batch=True):
+            return
+        answer = cmds.confirmDialog(
+            title="Maya Prefs Sync",
+            message=(text or "Your prefs were updated.") +
+            "\n\nRestart Maya for all the changes to take effect.",
+            button=["Quit Maya now", "Later"], defaultButton="Quit Maya now",
+            cancelButton="Later", dismissString="Later")
+        if answer == "Quit Maya now":
+            cmds.quit()  # not forced: Maya asks to save unsaved changes first
+    except Exception as exc:
+        print("[maya_sync] restart prompt failed: %s" % exc)
+
+
+def sync(offline=False, prompt_restart=True):
+    """Pull from GitHub and make Maya match the repo. Returns the change list.
+    If anything changed, offers to quit Maya so it all loads on restart."""
     log = _run(True, ("files", "ui"), offline=offline)
     _message(log)
+    if prompt_restart and log.changes:
+        ask_restart("Pulled %d change(s) from GitHub." % len(log.changes))
     return log.changes
 
 
