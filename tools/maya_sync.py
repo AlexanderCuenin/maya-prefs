@@ -1184,7 +1184,8 @@ def capture(folder=None, extra_patterns=None, include_default_menus=False, quiet
     except Exception:
         pass
     try:
-        mel.eval("saveCurrentWorkspace;")
+        if mel.eval('exists "saveCurrentWorkspace"'):  # gone in newer Mayas
+            mel.eval("saveCurrentWorkspace;")
     except Exception:
         pass
 
@@ -1422,12 +1423,16 @@ def _commit(parent_sha, new_files, message):
     return commit["sha"]
 
 
+_push_denied = []
+
+
 def push(message=None, dry_run=False):
     """Send the changes you made in Maya to GitHub. Returns the change list.
     dry_run=True only lists what would be sent."""
     if cmds is None:
         raise RuntimeError("run this inside Maya")
     log = _Log()
+    del _push_denied[:]
     if source_folder():
         log.warn("this computer syncs from a folder (%s), so Push is off here" % source_folder())
         _message(log)
@@ -1465,7 +1470,16 @@ def push(message=None, dry_run=False):
             msg = message or "Update from Maya %s on %s" % (_maya_version(), sys.platform)
             if len(changes) <= 8:
                 msg += "\n\n" + "\n".join("- " + c for c in changes)
-            new_sha = _commit(remote_sha, new_files, msg)
+            try:
+                new_sha = _commit(remote_sha, new_files, msg)
+            except HTTPError as exc:
+                if exc.code not in (401, 403, 404):
+                    raise
+                _push_denied.append(exc.code)
+                log.warn("GitHub refused the push (%s). Your token can't write to %s: it needs "
+                         "access to that repo with 'Contents: Read and write'." % (exc.code, REPO))
+                _message(log)
+                return []
             log.info("Pushed %d change(s) to %s @ %s" % (len(changes), REPO, new_sha[:7]))
         if not dry_run and (new_files or remote_sha != base_sha):
             fetch(log)  # refresh the local copy to the new commit
@@ -1573,16 +1587,18 @@ def import_zip(path, only=None, prompt_restart=True):
 WINDOW = "mayaSyncWin"
 
 
-def _ask_token():
-    """Push needs a token; ask for it the first time and keep it on this computer."""
-    if _token():
+def _ask_token(why=None):
+    """Push needs a token; ask for it the first time (or when GitHub refused
+    the saved one) and keep it on this computer."""
+    if _token() and not why:
         return True
     path = os.path.join(sync_dir(), "token.txt")
     res = cmds.promptDialog(
         title="Maya Prefs Sync", button=["Save", "Cancel"], defaultButton="Save",
         cancelButton="Cancel", dismissString="Cancel",
-        message="Pushing needs a GitHub token for %s\n(fine-grained, Contents: Read and write).\n"
-                "It is saved only on this computer, in\n%s" % (REPO, path))
+        message=(why + "\n\n" if why else "") +
+        "Pushing needs a GitHub token for %s\n(fine-grained, Contents: Read and write).\n"
+        "It is saved only on this computer, in\n%s" % (REPO, path))
     tok = cmds.promptDialog(q=True, text=True).strip() if res == "Save" else ""
     if tok:
         if not os.path.isdir(sync_dir()):
@@ -1669,6 +1685,8 @@ def show():
     def _push(*_):
         if _ask_token():
             push()
+            if _push_denied and _ask_token("GitHub refused your token (%s)." % _push_denied[0]):
+                push()
 
     blue, green = (0.33, 0.45, 0.55), (0.36, 0.5, 0.38)
     tabs = cmds.tabLayout(innerMarginWidth=6, innerMarginHeight=6)
