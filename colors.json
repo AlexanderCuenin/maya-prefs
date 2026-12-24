@@ -1,0 +1,2185 @@
+{
+  "index": {
+    "HSMPC": {
+      "active": 5
+    },
+    "SMP": {
+      "active": 18,
+      "dormant": 1
+    },
+    "SMPEdge": {
+      "active": 1,
+      "dormant": -2
+    },
+    "SMPFace": {
+      "active": 1,
+      "dormant": 4
+    },
+    "SMPVertex": {
+      "active": 16,
+      "dormant": 8
+    },
+    "Xaxis": {
+      "dormant": 13
+    },
+    "Yaxis": {
+      "dormant": 14
+    },
+    "Zaxis": {
+      "dormant": 6
+    },
+    "active": {
+      "active": 16
+    },
+    "activeAffected": {
+      "active": 9
+    },
+    "air": {
+      "active": 16,
+      "dormant": 11
+    },
+    "annotationShape": {
+      "active": 16,
+      "dormant": 7
+    },
+    "artBrushFeedback": {
+      "active": 13,
+      "dormant": 8
+    },
+    "baseLattice": {
+      "active": 16,
+      "dormant": 5
+    },
+    "blendJoints": {
+      "dormant": 23
+    },
+    "boundary": {
+      "active": 17,
+      "dormant": 4
+    },
+    "camera": {
+      "active": 16,
+      "dormant": 7
+    },
+    "component": {
+      "active": 17
+    },
+    "curve": {
+      "active": 16,
+      "dormant": 5
+    },
+    "curveOnSurface": {
+      "active": 16,
+      "dormant": 5
+    },
+    "cv": {
+      "active": 17,
+      "dormant": 4
+    },
+    "dimension": {
+      "active": 16,
+      "dormant": 3
+    },
+    "drag": {
+      "active": 16,
+      "dormant": 11
+    },
+    "emitter": {
+      "active": 16,
+      "dormant": 11
+    },
+    "ep": {
+      "active": 17,
+      "dormant": 10
+    },
+    "fkJoints": {
+      "dormant": 8
+    },
+    "fluidsForce": {
+      "active": 18,
+      "dormant": 6
+    },
+    "fluidsNumeric": {
+      "active": 16,
+      "dormant": 5
+    },
+    "fluidsVelocity": {
+      "active": 17,
+      "dormant": 4
+    },
+    "ghostPostFrames": {
+      "dormant": 21
+    },
+    "ghostPreFrames": {
+      "dormant": 18
+    },
+    "gravity": {
+      "active": 16,
+      "dormant": 11
+    },
+    "grid": {
+      "dormant": 2
+    },
+    "gridAxis": {
+      "dormant": 2
+    },
+    "gridHighlight": {
+      "dormant": 2
+    },
+    "guideLine": {
+      "dormant": 2
+    },
+    "headsUpDisplayButtons": {
+      "dormant": 3
+    },
+    "headsUpDisplayLabels": {
+      "dormant": 16
+    },
+    "headsUpDisplaySliders": {
+      "dormant": 17
+    },
+    "headsUpDisplayValues": {
+      "dormant": 16
+    },
+    "hikEffector": {
+      "dormant": 10
+    },
+    "hikIKEffector": {
+      "dormant": 10
+    },
+    "hiliteComponent": {
+      "active": 9
+    },
+    "hull": {
+      "active": 21,
+      "dormant": 10
+    },
+    "ikEffector": {
+      "active": 16,
+      "dormant": 10
+    },
+    "ikHandle": {
+      "active": 16,
+      "dormant": 10
+    },
+    "ikSticky": {
+      "dormant": 4
+    },
+    "ikSuperSticky": {
+      "dormant": 13
+    },
+    "joint": {
+      "active": 16,
+      "dormant": 10
+    },
+    "lattice": {
+      "active": 16,
+      "dormant": 5
+    },
+    "latticePoints": {
+      "active": 17,
+      "dormant": 4
+    },
+    "light": {
+      "active": 16,
+      "dormant": 12
+    },
+    "liveAxis": {
+      "dormant": 1
+    },
+    "liveHighlight": {
+      "dormant": 23
+    },
+    "locator": {
+      "active": 16,
+      "dormant": 7
+    },
+    "manipCurrent": {
+      "active": 17
+    },
+    "manipDisabled": {
+      "active": 3
+    },
+    "manipGesture": {
+      "active": 17
+    },
+    "manipHandle": {
+      "active": 18
+    },
+    "manipLabel": {
+      "active": 7
+    },
+    "manipLine": {
+      "active": 2
+    },
+    "manipPrevious": {
+      "active": 3
+    },
+    "manipulator": {
+      "active": 16,
+      "dormant": 3
+    },
+    "newton": {
+      "active": 16,
+      "dormant": 11
+    },
+    "object": {
+      "active": 16,
+      "dormant": 5
+    },
+    "objectEdit": {
+      "dormant": 14
+    },
+    "orientationMarker": {
+      "active": 16,
+      "dormant": 7
+    },
+    "particle": {
+      "active": 16,
+      "dormant": 11
+    },
+    "pivots": {
+      "active": 19,
+      "dormant": 7
+    },
+    "placement": {
+      "active": 16,
+      "dormant": 7
+    },
+    "plane": {
+      "active": 16,
+      "dormant": 2
+    },
+    "polyEdge": {
+      "active": 21,
+      "dormant": 18
+    },
+    "polyEdgeId": {
+      "active": 21,
+      "dormant": 18
+    },
+    "polyFace": {
+      "active": 21,
+      "dormant": 18
+    },
+    "polyFaceId": {
+      "active": 14,
+      "dormant": 18
+    },
+    "polyUV": {
+      "active": 14,
+      "dormant": 10
+    },
+    "polyVertex": {
+      "active": 17,
+      "dormant": 9
+    },
+    "polyVertexId": {
+      "active": 17,
+      "dormant": 9
+    },
+    "positionMarker": {
+      "active": 16,
+      "dormant": 7
+    },
+    "radial": {
+      "active": 16,
+      "dormant": 11
+    },
+    "regionOfEffect": {
+      "active": 16
+    },
+    "rigidBody": {
+      "active": 16,
+      "dormant": 11
+    },
+    "rigidConstraint": {
+      "active": 16,
+      "dormant": 11
+    },
+    "sculpt": {
+      "active": 16,
+      "dormant": 11
+    },
+    "segment": {
+      "active": 16,
+      "dormant": 10
+    },
+    "selectHandle": {
+      "active": 14,
+      "dormant": 1
+    },
+    "spring": {
+      "active": 16,
+      "dormant": 11
+    },
+    "stroke": {
+      "active": 16,
+      "dormant": 8
+    },
+    "subdiv": {
+      "active": 16,
+      "dormant": 5
+    },
+    "subdivCV": {
+      "active": 17,
+      "dormant": 4
+    },
+    "subdivEdge": {
+      "active": 21,
+      "dormant": 6
+    },
+    "subdivFacet": {
+      "active": 21,
+      "dormant": 6
+    },
+    "subdivUV": {
+      "active": 14,
+      "dormant": 10
+    },
+    "surface": {
+      "active": 16,
+      "dormant": 5
+    },
+    "surfaceOriginNormal": {
+      "active": 6,
+      "dormant": 15
+    },
+    "surfaceOriginU": {
+      "active": 13,
+      "dormant": 4
+    },
+    "surfaceOriginV": {
+      "active": 14,
+      "dormant": 7
+    },
+    "trimmedSurface": {
+      "active": 16,
+      "dormant": 8
+    },
+    "turbulence": {
+      "active": 16,
+      "dormant": 11
+    },
+    "uniform": {
+      "active": 16,
+      "dormant": 11
+    },
+    "uvmap": {
+      "active": 14,
+      "dormant": 10
+    },
+    "volumeAxis": {
+      "active": 16,
+      "dormant": 11
+    },
+    "vortex": {
+      "active": 16,
+      "dormant": 11
+    }
+  },
+  "palette": {
+    "1": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "10": [
+      0.541,
+      0.282,
+      0.2
+    ],
+    "11": [
+      0.247,
+      0.137,
+      0.122
+    ],
+    "12": [
+      0.6,
+      0.149,
+      0.0
+    ],
+    "13": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "14": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "15": [
+      0.0,
+      0.255,
+      0.6
+    ],
+    "16": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "17": [
+      1.0,
+      1.0,
+      0.0
+    ],
+    "18": [
+      0.392,
+      0.863,
+      1.0
+    ],
+    "19": [
+      0.263,
+      1.0,
+      0.639
+    ],
+    "2": [
+      0.25,
+      0.25,
+      0.25
+    ],
+    "20": [
+      1.0,
+      0.69,
+      0.69
+    ],
+    "21": [
+      0.894,
+      0.675,
+      0.475
+    ],
+    "22": [
+      1.0,
+      1.0,
+      0.388
+    ],
+    "23": [
+      0.0,
+      0.6,
+      0.329
+    ],
+    "24": [
+      0.8549,
+      0.5686,
+      0.4275
+    ],
+    "25": [
+      0.8784,
+      0.7843,
+      0.3059
+    ],
+    "26": [
+      0.6353,
+      0.8118,
+      0.2784
+    ],
+    "27": [
+      0.2314,
+      0.7569,
+      0.5804
+    ],
+    "28": [
+      0.2549,
+      0.8196,
+      0.7255
+    ],
+    "29": [
+      0.2274,
+      0.6157,
+      0.8078
+    ],
+    "3": [
+      0.6,
+      0.6,
+      0.6
+    ],
+    "30": [
+      0.6118,
+      0.4196,
+      0.8078
+    ],
+    "31": [
+      0.8078,
+      0.349,
+      0.6549
+    ],
+    "4": [
+      0.608,
+      0.0,
+      0.157
+    ],
+    "5": [
+      0.0,
+      0.016,
+      0.376
+    ],
+    "6": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "7": [
+      0.0,
+      0.275,
+      0.098
+    ],
+    "8": [
+      0.149,
+      0.0,
+      0.263
+    ],
+    "9": [
+      0.784,
+      0.0,
+      0.784
+    ]
+  },
+  "rgb": {
+    "HSMP": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "activeBreakdown": [
+      0.9,
+      0.9,
+      0.0
+    ],
+    "activeCurve": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "activeKeyframe": [
+      0.9,
+      0.9,
+      0.0
+    ],
+    "activeTangent": [
+      1.0,
+      1.0,
+      0.0
+    ],
+    "activeUnlockedTangent": [
+      0.11,
+      0.82,
+      1.0
+    ],
+    "animationRange": [
+      0.375,
+      0.375,
+      0.375
+    ],
+    "background": [
+      0.631,
+      0.631,
+      0.631
+    ],
+    "backgroundBottom": [
+      0.052,
+      0.052,
+      0.052
+    ],
+    "backgroundTop": [
+      0.535,
+      0.617,
+      0.702
+    ],
+    "binormal": [
+      0.0,
+      0.0,
+      0.8
+    ],
+    "cachedPlaybackCachedFramesColor": [
+      0.1804,
+      0.6314,
+      0.8314
+    ],
+    "cachedPlaybackCachedFxFramesColor": [
+      0.8392,
+      0.4902,
+      0.4275
+    ],
+    "cachedPlaybackCachedSubframes": [
+      0.9255,
+      0.9412,
+      0.9569
+    ],
+    "cachedPlaybackFramesOPACITY": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "cachedPlaybackInvalidatedFrames": [
+      0.2471,
+      0.3569,
+      0.451
+    ],
+    "cachedPlaybackInvalidatedSubframes": [
+      0.1647,
+      0.2353,
+      0.302
+    ],
+    "cachedPlaybackOutsideFramesColor": [
+      0.0784,
+      0.0784,
+      0.0784
+    ],
+    "cachedPlaybackUncachedFramesColor": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "cachedPlaybackWarningFramesColor": [
+      0.9843,
+      0.7098,
+      0.2863
+    ],
+    "cameraNodes": [
+      0.47,
+      0.65,
+      0.76
+    ],
+    "colorB": [
+      0.29,
+      0.573,
+      1.0
+    ],
+    "colorG": [
+      0.0,
+      0.9,
+      0.0
+    ],
+    "colorR": [
+      0.9,
+      0.0,
+      0.0
+    ],
+    "compoundAttribute": [
+      0.494,
+      0.576,
+      0.494
+    ],
+    "currentTime": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "curveHighlight": [
+      1.0,
+      0.0,
+      1.0
+    ],
+    "curveTemplate": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "cutSliderAnimationColor": [
+      0.9882,
+      0.1843,
+      0.549
+    ],
+    "cutSliderCharacterFXColor": [
+      0.9922,
+      0.3686,
+      0.3882
+    ],
+    "cutSliderCompColor": [
+      0.0,
+      0.4941,
+      0.6824
+    ],
+    "cutSliderCustom1Color": [
+      1.0,
+      0.6471,
+      0.3098
+    ],
+    "cutSliderCustom2Color": [
+      0.8588,
+      0.4392,
+      0.5765
+    ],
+    "cutSliderCustom3Color": [
+      0.2824,
+      0.8196,
+      0.8
+    ],
+    "cutSliderCustom4Color": [
+      1.0,
+      0.7137,
+      0.7569
+    ],
+    "cutSliderCustom5Color": [
+      0.3922,
+      0.5843,
+      0.9294
+    ],
+    "cutSliderCustom6Color": [
+      0.8235,
+      0.3137,
+      0.2235
+    ],
+    "cutSliderCutDefaultColor": [
+      0.6,
+      0.6,
+      0.6
+    ],
+    "cutSliderEditorialColor": [
+      0.1961,
+      0.8039,
+      0.1961
+    ],
+    "cutSliderFXColor": [
+      0.9922,
+      0.7373,
+      0.0
+    ],
+    "cutSliderLayoutColor": [
+      0.7176,
+      0.0,
+      0.7373
+    ],
+    "cutSliderLightingColor": [
+      0.098,
+      0.4627,
+      0.1059
+    ],
+    "cutSliderShotDefaultColor": [
+      0.1922,
+      0.8314,
+      0.5765
+    ],
+    "dopeSheetBackground": [
+      0.631,
+      0.631,
+      0.631
+    ],
+    "dopeSheetBackgroundColor": [
+      0.1686,
+      0.1686,
+      0.1686
+    ],
+    "dopeSheetGrid": [
+      0.1686,
+      0.1686,
+      0.1686
+    ],
+    "dopeSheetHover": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "dopeSheetHoverBorder": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "dopeSheetHoverOutline": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "dopeSheetKeyText": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "dopeSheetLockedOpacity": [
+      0.25,
+      0.0,
+      0.0
+    ],
+    "dopeSheetMuted": [
+      0.1,
+      0.1,
+      0.1
+    ],
+    "dopeSheetMutedChildren": [
+      0.1,
+      0.1,
+      0.1
+    ],
+    "dopeSheetOutRange": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "dopeSheetOutlinerBackground": [
+      0.1137,
+      0.1137,
+      0.1137
+    ],
+    "dopeSheetOutlinerSelectedBackground": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "dopeSheetOutlinerSelectedText": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "dopeSheetOutlinerText": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "dopeSheetRowAudio": [
+      0.698,
+      0.698,
+      0.698
+    ],
+    "dopeSheetRowColor1": [
+      0.7569,
+      0.6353,
+      0.8784
+    ],
+    "dopeSheetRowColor2": [
+      0.5373,
+      0.9059,
+      0.5961
+    ],
+    "dopeSheetRowColor3": [
+      0.4941,
+      0.6745,
+      0.8549
+    ],
+    "dopeSheetRowColor4": [
+      0.9529,
+      0.8941,
+      0.6078
+    ],
+    "dopeSheetRowColor5": [
+      0.3137,
+      0.8784,
+      0.7843
+    ],
+    "dopeSheetRowOpacity": [
+      0.12,
+      0.0,
+      0.0
+    ],
+    "dopeSheetRowOther": [
+      0.1686,
+      0.1686,
+      0.1686
+    ],
+    "dopeSheetRowSceneSummary": [
+      0.9059,
+      0.7137,
+      0.6196
+    ],
+    "dopeSheetRowSummary": [
+      0.8549,
+      0.5686,
+      0.4275
+    ],
+    "dopeSheetSelectedKey": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "dopeSheetSelectedKeyText": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "dopeSheetSelectedLockedKey": [
+      0.75,
+      0.75,
+      0.75
+    ],
+    "dopeSheetTimeCursor": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "dormantBreakdown": [
+      0.3176,
+      0.6745,
+      0.3804
+    ],
+    "dormantBufferCurve": [
+      0.208,
+      0.208,
+      0.208
+    ],
+    "dormantCurve": [
+      0.63,
+      0.525,
+      0.745
+    ],
+    "dormantKeyframe": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "dormantSelectedCurve": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "dormantTangent": [
+      1.0,
+      0.0,
+      1.0
+    ],
+    "dormantUnlockedTangent": [
+      0.0,
+      1.0,
+      1.0
+    ],
+    "freezeVertex": [
+      0.0,
+      0.5,
+      1.0
+    ],
+    "graphEditorBackground": [
+      0.375,
+      0.375,
+      0.375
+    ],
+    "graphEditorGrid": [
+      0.325,
+      0.325,
+      0.325
+    ],
+    "graphEditorGridAxis": [
+      0.478,
+      0.478,
+      0.478
+    ],
+    "graphEditorOutlinerBackground": [
+      0.2157,
+      0.2157,
+      0.2157
+    ],
+    "graphEditorOutlinerChildSelected": [
+      0.2549,
+      0.302,
+      0.3529
+    ],
+    "graphEditorOutlinerHover": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "graphEditorOutlinerSection": [
+      0.1137,
+      0.1137,
+      0.1137
+    ],
+    "graphEditorOutlinerSelected": [
+      0.3216,
+      0.5216,
+      0.651
+    ],
+    "graphEditorOutlinerSelectedText": [
+      0.902,
+      0.9255,
+      1.0
+    ],
+    "graphEditorOutlinerText": [
+      0.7333,
+      0.7333,
+      0.7333
+    ],
+    "graphEditorRegionSelectBackground": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "graphEditorRetimeHandle": [
+      0.84,
+      0.84,
+      0.0
+    ],
+    "graphEditorRetimeMarkerBar": [
+      0.92,
+      0.92,
+      0.0
+    ],
+    "graphEditorRetimeMarkerOver": [
+      0.98,
+      1.0,
+      0.53
+    ],
+    "graphEditorRetimeMarkerSelected": [
+      0.68,
+      0.67,
+      0.65
+    ],
+    "graphEditorRetimeMarkerSelectedOver": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "hardedge": [
+      0.1,
+      0.1,
+      0.9
+    ],
+    "hardedgeHilite": [
+      0.7,
+      0.5,
+      1.0
+    ],
+    "hilite": [
+      0.392,
+      0.863,
+      1.0
+    ],
+    "historyNodes": [
+      0.0,
+      0.9,
+      0.375
+    ],
+    "hyperArrayAttrColor": [
+      0.8,
+      0.1,
+      0.1
+    ],
+    "hyperBackgroundColor": [
+      0.1,
+      0.1,
+      0.1
+    ],
+    "hyperCachedPlugColor": [
+      0.7,
+      0.2,
+      0.2
+    ],
+    "hyperDataAttrColor": [
+      0.8,
+      0.1,
+      0.8
+    ],
+    "hyperDimColor": [
+      0.6,
+      0.6,
+      0.6
+    ],
+    "hyperDoubleAttrColor": [
+      0.1,
+      0.8,
+      0.8
+    ],
+    "hyperFatConnectionColor": [
+      1.0,
+      0.73,
+      0.008
+    ],
+    "hyperHeatMap0Color": [
+      0.25,
+      0.25,
+      0.25
+    ],
+    "hyperHeatMap1Color": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "hyperHeatMap2Color": [
+      0.17,
+      0.0,
+      0.83
+    ],
+    "hyperHeatMap3Color": [
+      0.34,
+      0.0,
+      0.67
+    ],
+    "hyperHeatMap4Color": [
+      0.5,
+      0.0,
+      0.5
+    ],
+    "hyperHeatMap5Color": [
+      0.67,
+      0.0,
+      0.34
+    ],
+    "hyperHeatMap6Color": [
+      0.83,
+      0.0,
+      0.17
+    ],
+    "hyperHeatMap7Color": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "hyperHeatMapLineColor": [
+      0.25,
+      0.25,
+      0.25
+    ],
+    "hyperHighlightColor": [
+      0.9,
+      0.9,
+      0.9
+    ],
+    "hyperIconOutlineColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "hyperIconShadowColor": [
+      0.165,
+      0.168,
+      0.168
+    ],
+    "hyperInstancedColor": [
+      0.659,
+      0.301,
+      0.659
+    ],
+    "hyperLabelColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "hyperLine1Color": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "hyperLine2Color": [
+      0.251,
+      0.686,
+      1.0
+    ],
+    "hyperLine3Color": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "hyperLine4Color": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "hyperLine5Color": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "hyperMaterialColor": [
+      0.5,
+      0.8,
+      0.5
+    ],
+    "hyperNormalColor": [
+      0.439,
+      0.447,
+      0.455
+    ],
+    "hyperNormalLineColor": [
+      0.302,
+      0.302,
+      0.302
+    ],
+    "hyperSelectedColor": [
+      0.7,
+      0.7,
+      0.0
+    ],
+    "hyperSelectedHighlightColor": [
+      1.0,
+      1.0,
+      0.0
+    ],
+    "hyperSingleAttrColor": [
+      0.1,
+      0.1,
+      0.8
+    ],
+    "hyperTemplatedColor": [
+      0.635,
+      0.478,
+      0.333
+    ],
+    "hyperTextureColor": [
+      0.8,
+      0.5,
+      0.5
+    ],
+    "hyperTripleAttrColor": [
+      0.1,
+      0.8,
+      0.1
+    ],
+    "hyperUtilityColor": [
+      0.5,
+      0.5,
+      0.8
+    ],
+    "keyframeHighlight": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "keyframeTemplate": [
+      0.208,
+      0.208,
+      0.208
+    ],
+    "lead": [
+      0.263,
+      1.0,
+      0.639
+    ],
+    "live": [
+      0.0,
+      0.6,
+      0.329
+    ],
+    "localTime": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "lockedVertex": [
+      0.784,
+      0.0,
+      0.784
+    ],
+    "manipHighlight": [
+      1.0,
+      0.65,
+      0.3
+    ],
+    "maskVertex": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "modernGraphEditorBackground": [
+      0.251,
+      0.251,
+      0.251
+    ],
+    "modernGraphEditorBreakDownKeyColor": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "modernGraphEditorBufferCurveColor": [
+      0.098,
+      0.098,
+      0.098
+    ],
+    "modernGraphEditorClipTimeCurveColor": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "modernGraphEditorDefaultKeyColor": [
+      1.0,
+      0.6667,
+      0.0
+    ],
+    "modernGraphEditorGrid": [
+      0.3412,
+      0.3412,
+      0.3412
+    ],
+    "modernGraphEditorGridAxis": [
+      0.5686,
+      0.5686,
+      0.5686
+    ],
+    "modernGraphEditorKeyOnBufferCurveColor": [
+      0.098,
+      0.098,
+      0.098
+    ],
+    "modernGraphEditorRegionSelectBackground": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "modernGraphEditorRegionSelectBackgroundOPACITY": [
+      0.08,
+      0.08,
+      0.08
+    ],
+    "modernGraphEditorRotateXColor": [
+      1.0,
+      0.014,
+      0.5036
+    ],
+    "modernGraphEditorRotateYColor": [
+      0.6861,
+      0.912,
+      0.1131
+    ],
+    "modernGraphEditorRotateZColor": [
+      0.131,
+      0.9101,
+      1.0
+    ],
+    "modernGraphEditorScaleXColor": [
+      1.0,
+      0.1373,
+      0.1373
+    ],
+    "modernGraphEditorScaleYColor": [
+      0.2314,
+      0.749,
+      0.2314
+    ],
+    "modernGraphEditorScaleZColor": [
+      0.2902,
+      0.5726,
+      1.0
+    ],
+    "modernGraphEditorSelectedCurveColor": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "modernGraphEditorTimeMarkerColor": [
+      1.0,
+      1.0,
+      0.0
+    ],
+    "modernGraphEditorTimeRulerBackgroundColor": [
+      0.1961,
+      0.1961,
+      0.1961
+    ],
+    "modernGraphEditorTimeRulerLabelColor": [
+      0.6667,
+      0.6667,
+      0.6667
+    ],
+    "modernGraphEditorTimeRulerTickColor": [
+      0.3412,
+      0.3412,
+      0.3412
+    ],
+    "modernGraphEditorTranslateXColor": [
+      1.0,
+      0.1373,
+      0.1373
+    ],
+    "modernGraphEditorTranslateYColor": [
+      0.2314,
+      0.749,
+      0.2314
+    ],
+    "modernGraphEditorTranslateZColor": [
+      0.2902,
+      0.5726,
+      1.0
+    ],
+    "modernGraphEditorVisibilityColor": [
+      0.5843,
+      0.6235,
+      0.5843
+    ],
+    "modernLockedCurveColor": [
+      0.549,
+      0.549,
+      0.549
+    ],
+    "modernLockedKeyColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "modernOutPlayRangeColor": [
+      0.0863,
+      0.0863,
+      0.0863
+    ],
+    "modernPreSelectHighlight": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "modernPrimarySelectionColor": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "modernSecondarySelectionColor": [
+      0.549,
+      0.549,
+      0.549
+    ],
+    "modernSliderOutPlayRangeOPACITY": [
+      0.2,
+      0.2,
+      0.2
+    ],
+    "modernValueLabel": [
+      0.6667,
+      0.6667,
+      0.6667
+    ],
+    "nodeEditorAnimationNode": [
+      0.1059,
+      0.4039,
+      0.5137
+    ],
+    "nodeEditorArrayAttribute": [
+      0.7804,
+      0.8118,
+      0.8235
+    ],
+    "nodeEditorAssetNode": [
+      0.3333,
+      0.3333,
+      0.3333
+    ],
+    "nodeEditorBackground": [
+      0.1843,
+      0.1843,
+      0.1843
+    ],
+    "nodeEditorBooleanAttribute": [
+      0.851,
+      0.7098,
+      0.5529
+    ],
+    "nodeEditorCacheNode": [
+      0.2353,
+      0.4235,
+      0.1373
+    ],
+    "nodeEditorCameraNode": [
+      0.2667,
+      0.2667,
+      0.2667
+    ],
+    "nodeEditorColorAttribute": [
+      0.9098,
+      0.0,
+      0.0
+    ],
+    "nodeEditorCurveAttribute": [
+      0.2549,
+      0.6078,
+      1.0
+    ],
+    "nodeEditorDeformerNode": [
+      0.0706,
+      0.4196,
+      0.4196
+    ],
+    "nodeEditorDynamicNode": [
+      0.4588,
+      0.2235,
+      0.1569
+    ],
+    "nodeEditorExternalNodeNameBackground": [
+      0.2667,
+      0.2667,
+      0.2667
+    ],
+    "nodeEditorFourDIntegerVectorAttribute": [
+      0.0235,
+      0.0235,
+      0.251
+    ],
+    "nodeEditorFourDNumericVectorAttribute": [
+      0.2196,
+      0.4,
+      0.3098
+    ],
+    "nodeEditorGeometryNode": [
+      0.4,
+      0.4,
+      0.4
+    ],
+    "nodeEditorGrid": [
+      0.102,
+      0.102,
+      0.102
+    ],
+    "nodeEditorInOutMeshAttribute": [
+      0.5412,
+      0.549,
+      0.4941
+    ],
+    "nodeEditorIntegerAttribute": [
+      0.3255,
+      0.502,
+      0.4706
+    ],
+    "nodeEditorJointNode": [
+      0.098,
+      0.3412,
+      0.2745
+    ],
+    "nodeEditorLightingNode": [
+      0.6078,
+      0.5216,
+      0.251
+    ],
+    "nodeEditorMatrixAttribute": [
+      0.3137,
+      0.4902,
+      0.549
+    ],
+    "nodeEditorMultiAmbiguousAttribute": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "nodeEditorNumericAttribute": [
+      0.4784,
+      0.6,
+      0.4196
+    ],
+    "nodeEditorOtherNode": [
+      0.1804,
+      0.251,
+      0.4627
+    ],
+    "nodeEditorQuaternionAttribute": [
+      0.502,
+      0.902,
+      0.902
+    ],
+    "nodeEditorRotationAttribute": [
+      0.4784,
+      0.8,
+      0.8
+    ],
+    "nodeEditorShaderNode": [
+      0.3333,
+      0.3333,
+      0.3333
+    ],
+    "nodeEditorStringAttribute": [
+      0.0392,
+      0.1569,
+      0.7647
+    ],
+    "nodeEditorThreeDIntegerVectorAttribute": [
+      0.3882,
+      0.4235,
+      0.6
+    ],
+    "nodeEditorThreeDNumericVectorAttribute": [
+      0.2745,
+      0.502,
+      0.2745
+    ],
+    "nodeEditorTimeNode": [
+      0.6353,
+      0.4157,
+      0.1961
+    ],
+    "nodeEditorTwoDIntegerVectorAttribute": [
+      0.3882,
+      0.6,
+      0.6
+    ],
+    "nodeEditorTwoDNumericVectorAttribute": [
+      0.4235,
+      0.6,
+      0.3882
+    ],
+    "nodeEditorUnconnectedMasterPort": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "nodeEditorUnitConversionAttribute": [
+      0.6118,
+      0.5294,
+      0.7725
+    ],
+    "nodeEditorUtilityNode": [
+      0.3098,
+      0.2275,
+      0.4706
+    ],
+    "normal": [
+      0.0,
+      0.7,
+      0.0
+    ],
+    "object": [
+      0.208,
+      0.404,
+      0.239
+    ],
+    "otherNodes": [
+      0.6,
+      0.6,
+      1.0
+    ],
+    "outlinerChildHilightColor": [
+      0.2549,
+      0.302,
+      0.3529
+    ],
+    "outlinerHilightColor": [
+      0.8745,
+      0.8745,
+      0.8745
+    ],
+    "outlinerInvisibleColor": [
+      0.4039,
+      0.4039,
+      0.4039
+    ],
+    "outlinerInvisibleSelectedColor": [
+      0.2275,
+      0.2275,
+      0.2275
+    ],
+    "outlinerNativeDataBranchesColor": [
+      0.5765,
+      0.5765,
+      0.5765
+    ],
+    "outlinerNonNativeDataBranchesColor": [
+      0.2824,
+      0.6667,
+      0.7098
+    ],
+    "outlinerTemplInvisColor": [
+      0.4627,
+      0.3686,
+      0.2235
+    ],
+    "outlinerTemplatedColor": [
+      0.7961,
+      0.6353,
+      0.3843
+    ],
+    "pinUV": [
+      0.0,
+      0.5,
+      1.0
+    ],
+    "polyBoolean": [
+      0.8997,
+      0.1575,
+      0.1946
+    ],
+    "polygonNodes": [
+      0.461,
+      0.461,
+      0.461
+    ],
+    "polymeshActive": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "polymeshDormant": [
+      0.0,
+      0.016,
+      0.376
+    ],
+    "preSelectHighlight": [
+      1.0,
+      0.8,
+      0.9
+    ],
+    "preSelectHilite": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "referenceLayer": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "renderViewActionCaption": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "renderViewBackground": [
+      0.1686,
+      0.1686,
+      0.1686
+    ],
+    "renderViewCaption": [
+      0.7333,
+      0.7333,
+      0.7333
+    ],
+    "soundWave": [
+      0.4152,
+      0.8823,
+      0.7274
+    ],
+    "stackedBackground": [
+      0.574,
+      0.574,
+      0.574
+    ],
+    "stackedGutter": [
+      0.598,
+      0.662,
+      0.663
+    ],
+    "summaryObject": [
+      0.051,
+      0.298,
+      0.522
+    ],
+    "symmetryPreSelectHilite": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "syntaxBackground": [
+      0.1686,
+      0.1686,
+      0.1686
+    ],
+    "syntaxCommands": [
+      0.0,
+      1.0,
+      1.0
+    ],
+    "syntaxComments": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "syntaxKeywords": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "syntaxStrings": [
+      1.0,
+      1.0,
+      0.0
+    ],
+    "syntaxText": [
+      0.7843,
+      0.7843,
+      0.7843
+    ],
+    "tangent": [
+      0.8,
+      0.0,
+      0.0
+    ],
+    "tangentHighlight": [
+      1.0,
+      0.0,
+      1.0
+    ],
+    "tangentTemplate": [
+      0.208,
+      0.208,
+      0.208
+    ],
+    "templateActive": [
+      1.0,
+      0.69,
+      0.69
+    ],
+    "templateDormant": [
+      0.47,
+      0.47,
+      0.47
+    ],
+    "timeControlActiveKey": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "timeControlBackground": [
+      0.1686,
+      0.1686,
+      0.1686
+    ],
+    "timeControlBreakdown": [
+      0.3176,
+      0.6745,
+      0.3804
+    ],
+    "timeControlChannelOffKey": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "timeControlCurrentFrameOverlay": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "timeControlKey": [
+      0.95,
+      0.18,
+      0.18
+    ],
+    "timeControlMarginTick": [
+      0.12,
+      0.12,
+      0.12
+    ],
+    "timeControlOtherKey": [
+      0.7608,
+      0.7608,
+      0.7608
+    ],
+    "timeControlRange": [
+      0.22,
+      0.67,
+      0.87
+    ],
+    "timeControlRotateKey": [
+      0.8784,
+      0.7843,
+      0.3059
+    ],
+    "timeControlRulerText": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "timeControlRulerTick": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "timeControlScaleKey": [
+      0.2314,
+      0.8039,
+      0.3255
+    ],
+    "timeControlTickDrawSpecial": [
+      0.749,
+      0.702,
+      0.1725
+    ],
+    "timeControlTranslateKey": [
+      0.3922,
+      0.5294,
+      0.8078
+    ],
+    "timeEditorDefaultClipColor": [
+      1.0,
+      0.392,
+      0.255
+    ],
+    "timeEditorDefaultGroupClipColor": [
+      0.663,
+      0.576,
+      0.478
+    ],
+    "timeEditorDefaultPoseClipColor": [
+      0.443,
+      0.341,
+      0.89
+    ],
+    "timeEditorTimeMarkerColor": [
+      1.0,
+      1.0,
+      0.0
+    ],
+    "timeLabel": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "transformNodes": [
+      0.7,
+      0.75,
+      0.7
+    ],
+    "transformX": [
+      0.9,
+      0.0,
+      0.0
+    ],
+    "transformY": [
+      0.0,
+      0.9,
+      0.0
+    ],
+    "transformZ": [
+      0.29,
+      0.573,
+      1.0
+    ],
+    "traxActiveSelectedHighlightColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxBackgroundColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxBlendHighlightColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxBlendNormalColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxBlendSelectedColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxBlendSelectedHighlightColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxClipActiveColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxClipActiveHighlightColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxClipActiveSelectedColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxClipCycleColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxClipDisabledLabelColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxClipHighlightColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxClipLabelColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxClipLocateColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxClipNormalColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxClipPhantomColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxClipSelectedColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxClipSelectedHighlightColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxHighlightColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxShadowColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxSummaryHighlightColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxSummaryLabelColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxSummaryNormalColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxSummaryPhantomColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxSummarySelectedColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxSummarySelectedHighlightColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxTimelineBackgroundColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxTimelineClipColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "traxTimelineTickColor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "userDefined1": [
+      0.8549,
+      0.5686,
+      0.4274
+    ],
+    "userDefined10": [
+      0.8314,
+      0.4824,
+      0.4118
+    ],
+    "userDefined11": [
+      0.8784,
+      0.6863,
+      0.2941
+    ],
+    "userDefined12": [
+      0.8823,
+      0.8823,
+      0.3294
+    ],
+    "userDefined13": [
+      0.6863,
+      0.8823,
+      0.3059
+    ],
+    "userDefined14": [
+      0.4,
+      0.7372,
+      0.2314
+    ],
+    "userDefined15": [
+      0.3294,
+      0.8549,
+      0.3294
+    ],
+    "userDefined16": [
+      0.2314,
+      0.8039,
+      0.3255
+    ],
+    "userDefined17": [
+      0.2549,
+      0.851,
+      0.5529
+    ],
+    "userDefined18": [
+      0.2549,
+      0.8039,
+      0.8039
+    ],
+    "userDefined19": [
+      0.3922,
+      0.5294,
+      0.8078
+    ],
+    "userDefined2": [
+      0.8784,
+      0.7843,
+      0.3059
+    ],
+    "userDefined20": [
+      0.6196,
+      0.5137,
+      0.8314
+    ],
+    "userDefined21": [
+      0.7098,
+      0.5647,
+      0.8549
+    ],
+    "userDefined22": [
+      0.7647,
+      0.4392,
+      0.8314
+    ],
+    "userDefined23": [
+      0.8784,
+      0.5765,
+      0.8784
+    ],
+    "userDefined24": [
+      0.8314,
+      0.4431,
+      0.6353
+    ],
+    "userDefined3": [
+      0.6353,
+      0.8118,
+      0.2784
+    ],
+    "userDefined4": [
+      0.2314,
+      0.7569,
+      0.5804
+    ],
+    "userDefined5": [
+      0.2549,
+      0.8196,
+      0.7255
+    ],
+    "userDefined6": [
+      0.2275,
+      0.6157,
+      0.8078
+    ],
+    "userDefined7": [
+      0.6118,
+      0.4196,
+      0.8078
+    ],
+    "userDefined8": [
+      0.8078,
+      0.349,
+      0.6549
+    ],
+    "userDefined9": [
+      0.8078,
+      0.3961,
+      0.3961
+    ],
+    "usernormal": [
+      0.95,
+      0.95,
+      0.0
+    ]
+  }
+}

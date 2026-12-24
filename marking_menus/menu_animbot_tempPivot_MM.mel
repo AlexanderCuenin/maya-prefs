@@ -1,0 +1,164 @@
+
+    menuItem
+        -label "Toggle Temp Pivot" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "python(\"from animBot._api.core import CORE as ANIMBOT_CORE; ANIMBOT_CORE.trigger.tempPivot_tempPivot()\");" 
+        -optionBox 0
+        -header 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "NW" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "/Users/alexandercuenin/Library/Preferences/Autodesk/maya/scripts/animBot/_resources/img/icons_shelf/turquoise/temp_pivot_shelf.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem2;
+
+    menuItem
+        -label "Toggle Edit Mode" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "python(\"from animBot._api.core import CORE as ANIMBOT_CORE; ANIMBOT_CORE.trigger.tempPivot_toggleEditTempPivot()\");" 
+        -optionBox 0
+        -header 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "NE" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "/Users/alexandercuenin/Library/Preferences/Autodesk/maya/scripts/animBot/_resources/img/icons_shelf/turquoise/toggle_edit_temp_pivot_shelf.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem4;
+
+    menuItem
+        -label "Reset Temp Pivot" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "python(\"from animBot._api.core import CORE as ANIMBOT_CORE; ANIMBOT_CORE.trigger.tempPivot_resetTempPivot()\");" 
+        -optionBox 0
+        -header 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "E" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "/Users/alexandercuenin/Library/Preferences/Autodesk/maya/scripts/animBot/_resources/img/icons_shelf/turquoise/reset_temp_pivot_shelf.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem5;
+
+    menuItem
+        -label "Toggle World Space" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "python(\"from animBot._api.core import CORE as ANIMBOT_CORE; ANIMBOT_CORE.trigger.tempPivot_tempPivotWorldSpace()\");" 
+        -optionBox 0
+        -header 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "W" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "/Users/alexandercuenin/Library/Preferences/Autodesk/maya/scripts/animBot/_resources/img/icons_shelf/turquoise/temp_pivot_world_space_shelf.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem6;
+
+    menuItem
+        -label "Set to Last Object" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "python(\"from animBot._api.core import CORE as ANIMBOT_CORE; ANIMBOT_CORE.trigger.tempPivot_tempPivotToLastObject()\");" 
+        -optionBox 0
+        -header 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "S" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "/Users/alexandercuenin/Library/Preferences/Autodesk/maya/scripts/animBot/_resources/img/icons_shelf/turquoise/temp_pivot_to_last_object_shelf.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem7;
+
+    menuItem
+        -label "Center to Bounding Box" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "python(\"from animBot._api.core import CORE as ANIMBOT_CORE; ANIMBOT_CORE.trigger.tempPivot_tempPivotCentered()\");" 
+        -optionBox 0
+        -header 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "SW" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "/Users/alexandercuenin/Library/Preferences/Autodesk/maya/scripts/animBot/_resources/img/icons_shelf/turquoise/temp_pivot_centered_shelf.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem9;
+
+    menuItem
+        -label "Temp Controls Panel" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "from animBot._api.core import CORE as ANIMBOT_CORE; ANIMBOT_CORE.trigger.tempControls_tempControlsPanel();" 
+        -optionBox 0
+        -header 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "N" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "/Users/alexandercuenin/Library/Preferences/Autodesk/maya/scripts/animBot/_resources/img/icons_shelf/turquoise/temp_controls_panel_shelf.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 0
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem1;
+
+setParent -m ..;
+

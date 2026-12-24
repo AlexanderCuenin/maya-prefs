@@ -1,0 +1,840 @@
+
+    menuItem
+        -label "Scripts/Tools" 
+        -divider 0
+        -subMenu 1
+        -tearOff 0
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "S" 
+        -allowOptionBoxes 1
+        -enableCommandRepeat 1
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem3;
+
+        menuItem
+            -label "animBot " 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "from animBot._api.core import CORE as ANIMBOT_CORE; ANIMBOT_CORE.trigger.animBotMenu_toggle();" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "N" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -image "C:/Users/Saamir/Documents/maya/scripts/animBot/_resources/img/icons_shelf/white/create_toggle_button_on_shelf_shelf.png" 
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "python" 
+            -longDivider 1
+            menuEditorMenuItem3;
+
+        menuItem
+            -label "Maya to Keyframe MP" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "import datetime\nimport json\nimport os\nimport shutil\nimport socket\nimport subprocess\nimport sys\nimport time\nimport traceback\n\nimport maya.cmds as cmds\nimport maya.mel as mel\nimport maya.OpenMaya as om\n\n\nclass MayaToKeyframeMP(object):\n\n    WINDOW_NAME = \"MayaToKeyframeMP\"\n    WINDOW_TITLE = \"Maya to Keyframe MP\"\n\n    VERSION = \"2.10.2\"\n\n    KEYFRAME_MP_PATH = \"\"\n    if sys.platform == \"win32\":\n        KEYFRAME_MP_PATH = \"C:/Program Files/Keyframe MP 2/bin/KeyframeMP.exe\"\n    elif sys.platform == \"darwin\":\n        KEYFRAME_MP_PATH = \"/Applications/KeyframeMP2.app/Contents/MacOS/KeyframeMP2\"\n    else:\n        om.MGlobal.displayError(\"MayaToKeyframeMP is not supported on the current platform ({0})\".format(sys.platform))\n\n    PORT = 17174\n\n    SYNC_SCRIPT_NODE_NAME = \"MayaToKeyframeMPScriptNode\"\n\n    CACHED_TEMP_DIR_OPTION_VAR = \"MayaToKeyframeMPCachedTempDir\"\n    COLLAPSE_STATE_OPTION_VAR = \"MayaToKeyframeMPCollapseState\"\n    SYNC_OFFSET_OPTION_VAR = \"MayaToKeyframeMPSyncOffset\"\n    FROM_RANGE_START_OPTION_VAR = \"MayaToKeyframeMPFromRangeStart\"\n    SYNC_MULTIPLIER_OPTION_VAR = \"MayaToKeyframeMPSyncMultiplier\"\n\n    WAIT_FOR_OPEN_DURATION = 1  # Seconds to sleep after trying to open the application\n\n    BUTTON_COLOR_01 = (0.5, 0.5, 0.5)\n    BUTTON_COLOR_02 = (0.361, 0.361, 0.361)\n\n    SYNC_ACTIVE_COLOR = (0.0, 0.5, 0.0)\n\n    kmp_client = None\n\n    main_window = None\n    sync_layout = None\n    viewer_layout = None\n    playblast_layout = None\n\n    sync_from_range_start_cb = None\n    sync_offset_ifg = None\n    playblast_viewer_rbg = None\n\n    @classmethod\n    def open_keyframe_mp(cls, application_path=\"\"):\n        \"\"\"\n        Open the Keyframe MP application.\n\n        :param application_path: Application path override.\n        \"\"\"\n        if not application_path:\n            application_path = cls.KEYFRAME_MP_PATH\n\n        if not application_path:\n            om.MGlobal.displayError(\"Keyframe MP application path not set.\")\n        elif not os.path.exists(application_path):\n            om.MGlobal.displayError(\"Keyframe MP application path does not exist: {0}\".format(application_path))\n        else:\n            env = os.environ.copy()\n            env_vars_to_remove = [\"QT_ENABLE_HIGHDPI_SCALING\"]\n\n            for env_var in env_vars_to_remove:\n                if(env_var in env):\n                    del env[env_var]\n\n            try:\n                subprocess.Popen(cls.KEYFRAME_MP_PATH, shell=False, stdin=None, stdout=None, stderr=None, env=env)\n            except:\n                traceback.print_exc()\n                om.MGlobal.displayError(\"Failed to open Keyframe MP. See script editor for details.\")\n\n    @classmethod\n    def is_initialized(cls, display_errors=True):\n        \"\"\"\n        Check to see if Keyframe MP is initialized.\n\n        :param display_errors: Show/hide error messages.\n        :return: True if initialized. False otherwise.\n        \"\"\"\n        if not cls.kmp_client:\n            cls.kmp_client = KeyframeMPClient()\n\n        if cls.kmp_client.connect(port=cls.PORT, display_errors=display_errors):\n            if cls.kmp_client.initialize():\n                return True\n        else:\n            if display_errors:\n                om.MGlobal.displayError(\"Connection failed. Application may be closed or the port may be in use ({0}).\".format(cls.PORT))\n\n        if display_errors:\n            om.MGlobal.displayError(\"Failed to connect to Keyframe MP. See script editor for details.\")\n\n        return False\n\n    @classmethod\n    def toggle_sync(cls):\n        \"\"\"\n        Toggle timeline sync with Keyframe MP.\n        \"\"\"\n        if not cls.sync_script_node_exists() and cls.is_initialized():\n            cls.create_sync_script_node()\n            if cls.sync_script_node_exists():\n                cls.update_sync_time()\n        else:\n            cls.delete_sync_script_node()\n            cls.kmp_client.disconnect()\n\n        cls.update_sync_state()\n\n    @classmethod\n    def update_sync_time(cls):\n        \"\"\"\n        Set the Keyframe MP frame to the current Maya frame.\n        \"\"\"\n        if cls.sync_script_node_exists():\n            frame = cmds.currentTime(q=True) + cls.get_sync_offset()\n            frame = int((frame - 1) * cls.get_sync_multiplier()) + 1\n\n            from_range_start = bool(cls.get_from_range_start())\n            if cls.kmp_client.set_frame(frame, False, from_range_start) <= 0:\n                cls.toggle_sync()\n\n    @classmethod\n    def playblast(cls):\n        \"\"\"\n        Create a playblast in the Keyframe MP temp dir using the existing playblast settings\n        and open it in Keyframe MP.\n        \"\"\"\n        format = cls.get_option_var(\"playblastFormat\", \"avi\")\n        ext = \"\"\n        if format == \"avi\":\n            ext = \"avi\"\n        elif format == \"qt\" or format == \"avfoundation\":\n            ext = \"mov\"\n        else:\n            om.MGlobal.displayError(\"Unsupported playblast format: {0}\".format(format))\n            return\n\n        temp_dir = cls.get_temp_dir()\n        if not temp_dir:\n            om.MGlobal.displayError(\"Failed to get temp directory from Keyframe MP. See script editor for details.\")\n            return\n\n        if not os.path.exists(temp_dir):\n            os.makedirs(temp_dir)\n\n        name = \"blast\"\n        timestamp = datetime.datetime.now().strftime(\"%Y%m%d_%H%M%S\")\n        if format == \"image\":\n            file_path = \"{0}/{1}_{2}\".format(temp_dir, name, timestamp)\n        else:\n            file_path = \"{0}/{1}_{2}.{3}\".format(temp_dir, name, timestamp, ext)\n\n        clear_cache = cls.get_option_var(\"playblastClearCache\", True)\n        show_ornaments = cls.get_option_var(\"playblastShowOrnaments\", False)\n        compression = cls.get_option_var(\"playblastCompression\", \"none\")\n        quality = cls.get_option_var(\"playblastQuality\", 70)\n        percent = cls.get_option_var(\"playblastScale\", 0.5) * 100\n        padding = cls.get_option_var(\"playblastPadding\", 4)\n        display_source_size = cls.get_option_var(\"playblastDisplaySizeSource\", 1)\n        playblast_width = cls.get_option_var(\"playblastWidth\", 720)\n        playblast_height = cls.get_option_var(\"playblastHeight\", 480)\n\n        args = {\"format\": format,\n                \"clearCache\": clear_cache,\n                \"viewer\": False,\n                \"showOrnaments\": show_ornaments,\n                \"fp\": padding,\n                \"percent\": percent,\n                \"compression\": compression,\n                \"quality\": quality,\n                \"filename\": file_path\n                }\n\n        if display_source_size == 2:\n            args[\"widthHeight\"] = [cmds.getAttr(\"defaultResolution.w\"), cmds.getAttr(\"defaultResolution.h\")]\n        elif display_source_size == 3:\n            args[\"widthHeight\"] = [playblast_width, playblast_height]\n\n        playback_slider = mel.eval(\"$tempVar = $gPlayBackSlider\")\n        if(cmds.timeControl(playback_slider, q=True, rv=True)):\n            range = cmds.timeControl(playback_slider, q=True, ra=True)\n            args[\"startTime\"] = range[0]\n            args[\"endTime\"] = range[1]\n\n        sound = cmds.timeControl(playback_slider, q=True, sound=True)\n        if sound:\n            args[\"sound\"] = sound\n\n        temp_path = cmds.playblast(**args)\n        if temp_path:\n            file_path = temp_path\n\n        if not os.path.exists(file_path):\n            om.MGlobal.displayError(\"Playblast file does not exist. See script editor for details.\")\n            return\n\n        # Open in viewer\n        if not cls.is_initialized(False):\n            cls.open_keyframe_mp()\n            time.sleep(cls.WAIT_FOR_OPEN_DURATION)\n\n            if not cls.is_initialized():\n                om.MGlobal.displayError(\"Failed to open in viewer. See script editor for details.\")\n                return\n\n        source = cls.kmp_client.import_file(file_path)\n        if not source:\n            om.MGlobal.displayError(\"Failed to import file. See script editor for details.\")\n            return\n\n        autoplay = cls.kmp_client.is_autoplay()\n        if(autoplay):\n            cls.kmp_client.set_playing(autoplay)\n\n    @classmethod\n    def get_option_var(cls, name, default):\n        \"\"\"\n        Get to value of an option variable.\n\n        :param name: Name of the option variable.\n        :param default: Default value if the option variable does not exist.\n        :return: The value of the option variable.\n        \"\"\"\n        if cmds.optionVar(exists=name):\n            return cmds.optionVar(q=name)\n        else:\n            return default\n\n    @classmethod\n    def open_temp_dir(cls):\n        \"\"\"\n        Open the temporary directory in Explorer.\n        \"\"\"\n        temp_dir = cls.get_temp_dir()\n        if temp_dir:\n            if sys.platform == \"win32\":\n                os.startfile(temp_dir, 'explore')\n            elif sys.platform == \"darwin\":\n                subprocess.Popen([\"open\", temp_dir])\n            else:\n                om.MGlobal.displayError(\"Open temp dir is not supported on the current platform ({0})\".format(sys.platform))\n        else:\n            om.MGlobal.displayError(\"Failed to get temp directory from Keyframe MP. See script editor for details.\")\n\n    @classmethod\n    def clear_temp_dir(cls):\n        \"\"\"\n        Delete all files in the temporary directory.\n        \"\"\"\n        result = cmds.confirmDialog(title='Confirm',\n                                    message='Clear temporary directory?',\n                                    button=['Yes', 'No'],\n                                    defaultButton='Yes',\n                                    cancelButton='No',\n                                    dismissString='No')\n        if result == \"Yes\":\n            temp_dir = cls.get_temp_dir()\n            if temp_dir:\n                errors_occurred = False\n\n                for the_file in os.listdir(temp_dir):\n                    file_path = os.path.join(temp_dir, the_file)\n                    try:\n                        if os.path.isfile(file_path):\n                            os.unlink(file_path)\n                        elif os.path.isdir(file_path):\n                            shutil.rmtree(file_path)\n                    except:\n                        om.MGlobal.displayWarning(\"Failed to remove file: {0}\".format(file_path))\n                        om.MGlobal.displayWarning(\"File may be open in an application\")\n                        errors_occurred = True\n\n                if errors_occurred:\n                    om.MGlobal.displayWarning(\"Unable to remove all files. See script editor for details.\")\n                else:\n                    om.MGlobal.displayInfo(\"Temporary directory cleared: {0}\".format(temp_dir))\n            else:\n                om.MGlobal.displayError(\"Failed to get temp directory from Keyframe MP. See script editor for details.\")\n\n    @classmethod\n    def get_temp_dir(cls):\n        \"\"\"\n        Get the temporary directory path.\n\n        :return: The path of the temporary directory.\n        \"\"\"\n        if cls.is_initialized(display_errors=False):\n            config = cls.kmp_client.get_config()\n            if config:\n                cmds.optionVar(sv=[cls.CACHED_TEMP_DIR_OPTION_VAR, config[\"temp_dir\"]])\n                return config[\"temp_dir\"]\n\n        temp_dir = cls.get_option_var(cls.CACHED_TEMP_DIR_OPTION_VAR, \"\")\n        if not temp_dir:\n            cls.open_keyframe_mp()\n            time.sleep(cls.WAIT_FOR_OPEN_DURATION)\n\n            if cls.is_initialized(display_errors=False):\n                config = cls.kmp_client.get_config()\n                if config:\n                    cmds.optionVar(sv=[cls.CACHED_TEMP_DIR_OPTION_VAR, config[\"temp_dir\"]])\n                    return config[\"temp_dir\"]\n\n        return temp_dir\n\n    @classmethod\n    def sync_script_node_exists(cls):\n        \"\"\"\n        Check if a sync script node exists in the Maya scene.\n\n        :return: True if the script node exists. False otherwise.\n        \"\"\"\n        return cmds.objExists(cls.SYNC_SCRIPT_NODE_NAME)\n\n    @classmethod\n    def create_sync_script_node(cls):\n        \"\"\"\n        Create a sync script node if one does not already exist.\n        \"\"\"\n        if not cls.sync_script_node_exists():\n            cmds.scriptNode(scriptType=7,\n                            beforeScript=\"try: MayaToKeyframeMP.update_sync_time()\\nexcept: pass\",\n                            name=cls.SYNC_SCRIPT_NODE_NAME,\n                            sourceType=\"python\")\n\n    @classmethod\n    def delete_sync_script_node(cls):\n        \"\"\"\n        Delete the sync script node if it exists.\n        \"\"\"\n        if cls.sync_script_node_exists():\n            cmds.delete(cls.SYNC_SCRIPT_NODE_NAME)\n\n    @classmethod\n    def get_sync_offset(cls):\n        \"\"\"\n        Get the current sync offset value.\n\n        :return: The sync offset value in frames.\n        \"\"\"\n        if cmds.optionVar(exists=cls.SYNC_OFFSET_OPTION_VAR):\n            return cmds.optionVar(q=cls.SYNC_OFFSET_OPTION_VAR)\n        else:\n            return 0\n\n    @classmethod\n    def set_sync_offset(cls, value):\n        \"\"\"\n        Set the current sync offset value.\n\n        :param value: New sync offset value in frames.\n        \"\"\"\n        cmds.intFieldGrp(cls.sync_offset_ifg, e=True, value1=value)\n        cmds.optionVar(iv=[cls.SYNC_OFFSET_OPTION_VAR, value])\n        if (cls.sync_script_node_exists()):\n            cls.update_sync_time()\n\n    @classmethod\n    def get_sync_multiplier(cls):\n        if cmds.optionVar(exists=cls.SYNC_MULTIPLIER_OPTION_VAR):\n            return cmds.optionVar(q=cls.SYNC_MULTIPLIER_OPTION_VAR)\n        else:\n            return 1.0\n\n    @classmethod\n    def set_sync_multiplier(cls, value):\n        cmds.floatFieldGrp(cls.sync_multiplier_ffg, e=True, value1=value)\n        cmds.optionVar(fv=[cls.SYNC_MULTIPLIER_OPTION_VAR, value])\n        if (cls.sync_script_node_exists()):\n            cls.update_sync_time()\n\n    @classmethod\n    def sync_offset_to_current(cls):\n        \"\"\"\n        Set the sync offset based on the current Maya time (frame)\n        \"\"\"\n        cls.set_sync_offset(-cmds.currentTime(q=True) + 1)\n\n    @classmethod\n    def sync_offset_changed(cls):\n        \"\"\"\n        Callback when value in the sync offset UI value changes.\n        \"\"\"\n        cls.set_sync_offset(cmds.intFieldGrp(cls.sync_offset_ifg, q=True, value1=True))\n\n    @classmethod\n    def sync_multiplier_changed(cls):\n        cls.set_sync_multiplier(cmds.floatFieldGrp(cls.sync_multiplier_ffg, q=True, value1=True))\n\n    @classmethod\n    def get_from_range_start(cls):\n        \"\"\"\n        Check if sync should occur from the current range start in Keyframe MP.\n\n        :return: True if range shart should be used. False otherwise.\n        \"\"\"\n        if cmds.optionVar(exists=cls.FROM_RANGE_START_OPTION_VAR):\n            return cmds.optionVar(q=cls.FROM_RANGE_START_OPTION_VAR)\n        else:\n            return 1\n\n    @classmethod\n    def update_from_range_start(cls):\n        \"\"\"\n        Callback when the range start checkbox (in the UI) changes.\n        \"\"\"\n        value = cmds.checkBox(cls.sync_from_range_start_cb, q=True, value=True)\n        cmds.optionVar(iv=[cls.FROM_RANGE_START_OPTION_VAR, value])\n\n        if cls.sync_script_node_exists():\n            cls.update_sync_time()\n\n    @classmethod\n    def get_collapse_state(cls):\n        \"\"\"\n        Get the UI collapse state.\n\n        :return: The UI collapse state.\n        \"\"\"\n        if cmds.optionVar(exists=cls.COLLAPSE_STATE_OPTION_VAR):\n            collapse_state = cmds.optionVar(q=cls.COLLAPSE_STATE_OPTION_VAR)\n            if len(collapse_state) == 2:\n                for value in collapse_state:\n                    if value < 0 or value > 1:\n                        return [0, 1]\n\n                return collapse_state\n\n        return [0, 1]\n\n    @classmethod\n    def update_collapse_state(cls):\n        \"\"\"\n        Update the collapse state option variable.\n        \"\"\"\n        cmds.optionVar(clearArray=cls.COLLAPSE_STATE_OPTION_VAR)\n        layouts = [cls.sync_layout, cls.playblast_layout]\n        for layout in layouts:\n            collapse = cmds.frameLayout(layout, q=True, cl=True)\n            cmds.optionVar(iva=[cls.COLLAPSE_STATE_OPTION_VAR, collapse])\n\n    @classmethod\n    def display(cls):\n        \"\"\"\n        Create and display the User Interface.\n        \"\"\"\n        if cmds.window(cls.WINDOW_NAME, exists=True):\n            cmds.deleteUI(cls.WINDOW_NAME, window=True)\n\n        collapse_state = cls.get_collapse_state()\n\n        # ---------------------------------------------------------------------\n        # Main layout\n        # ---------------------------------------------------------------------\n        cls.main_window = cmds.window(cls.WINDOW_NAME, title=cls.WINDOW_TITLE, s=True, tlb=False, rtf=True, mnb=False, mxb=False)\n        main_layout = cmds.formLayout(parent=cls.main_window)\n\n        cls.sync_layout = cmds.frameLayout(parent=main_layout,\n                                           label=\"Sync\", collapsable=True,\n                                           cl=collapse_state[0],\n                                           cc='cmds.evalDeferred(\"MayaToKeyframeMP.on_collapse_changed()\")',\n                                           ec='cmds.evalDeferred(\"MayaToKeyframeMP.on_collapse_changed()\")')\n        sync_form_layout = cmds.formLayout(parent=cls.sync_layout)\n\n        cls.playblast_layout = cmds.frameLayout(parent=main_layout,\n                                                label=\"Playblast\",\n                                                collapsable=True,\n                                                cl=collapse_state[1],\n                                                cc='cmds.evalDeferred(\"MayaToKeyframeMP.on_collapse_changed()\")',\n                                                ec='cmds.evalDeferred(\"MayaToKeyframeMP.on_collapse_changed()\")')\n        playblast_form_layout = cmds.formLayout(parent=cls.playblast_layout)\n\n        cmds.formLayout(main_layout, e=True, af=(cls.sync_layout, \"top\", 0))\n        cmds.formLayout(main_layout, e=True, af=(cls.sync_layout, \"left\", 0))\n        cmds.formLayout(main_layout, e=True, af=(cls.sync_layout, \"right\", 0))\n\n        cmds.formLayout(main_layout, e=True, ac=(cls.playblast_layout, \"top\", 0, cls.sync_layout))\n        cmds.formLayout(main_layout, e=True, af=(cls.playblast_layout, \"left\", 0))\n        cmds.formLayout(main_layout, e=True, af=(cls.playblast_layout, \"right\", 0))\n\n        # ---------------------------------------------------------------------\n        # Sync layout\n        # ---------------------------------------------------------------------\n        cls.sync_offset_ifg = cmds.intFieldGrp(label=\"Offset: \",\n                                               value1=MayaToKeyframeMP.get_sync_offset(),\n                                               columnWidth2=(56, 48),\n                                               cl2=(\"right\", \"right\"),\n                                               cc=\"MayaToKeyframeMP.sync_offset_changed()\",\n                                               parent=sync_form_layout)\n\n        cls.sync_from_range_start_cb = cmds.checkBox(label=\"From Range Start\",\n                                                     value=MayaToKeyframeMP.get_from_range_start(),\n                                                     cc=\"MayaToKeyframeMP.update_from_range_start()\",\n                                                     parent=sync_form_layout)\n\n        sync_offset_to_current_btn = cmds.button(label=\"Current\",\n                                                 bgc=cls.BUTTON_COLOR_01,\n                                                 c=\"MayaToKeyframeMP.sync_offset_to_current()\",\n                                                 parent=sync_form_layout)\n\n        reset_sync_offset_btn = cmds.button(label=\"  Reset  \",\n                                            bgc=cls.BUTTON_COLOR_01,\n                                            c=\"MayaToKeyframeMP.set_sync_offset(0)\",\n                                            parent=sync_form_layout)\n\n        cls.sync_multiplier_ffg = cmds.floatFieldGrp(label=\"Multiplier: \",\n                                                     value1=MayaToKeyframeMP.get_sync_multiplier(),\n                                                     precision=2,\n                                                     columnWidth2=(56, 48),\n                                                     cl2=(\"right\", \"right\"),\n                                                     cc=\"MayaToKeyframeMP.sync_multiplier_changed()\",\n                                                     parent=sync_form_layout)\n\n        reset_sync_multiplier_btn = cmds.button(label=\"  Reset  \",\n                                                bgc=cls.BUTTON_COLOR_01,\n                                                c=\"MayaToKeyframeMP.set_sync_multiplier(1.0)\",\n                                                parent=sync_form_layout)\n\n        cls.sync_btn = cmds.button(label=\"SYNC\", c=\"MayaToKeyframeMP.toggle_sync()\", parent=sync_form_layout)\n\n        top_offset = 1\n        bottom_offset = 4\n        left_position = 1\n        right_position = 99\n        spacing = 2\n        cmds.formLayout(sync_form_layout, e=True, af=(cls.sync_offset_ifg, \"top\", top_offset))\n        cmds.formLayout(sync_form_layout, e=True, ap=(cls.sync_offset_ifg, \"left\", 0, left_position))\n\n        cmds.formLayout(sync_form_layout, e=True, af=(sync_offset_to_current_btn, \"top\", top_offset))\n        cmds.formLayout(sync_form_layout, e=True, ac=(sync_offset_to_current_btn, \"left\", 0, cls.sync_offset_ifg))\n\n        cmds.formLayout(sync_form_layout, e=True, af=(reset_sync_offset_btn, \"top\", top_offset))\n        cmds.formLayout(sync_form_layout, e=True, ac=(reset_sync_offset_btn, \"left\", spacing, sync_offset_to_current_btn))\n\n        cmds.formLayout(sync_form_layout, e=True, ac=(cls.sync_from_range_start_cb, \"top\", top_offset, sync_offset_to_current_btn))\n        cmds.formLayout(sync_form_layout, e=True, ap=(cls.sync_from_range_start_cb, \"left\", 60, left_position))\n\n        cmds.formLayout(sync_form_layout, e=True, ac=(cls.sync_multiplier_ffg, \"top\", 6, cls.sync_from_range_start_cb))\n        cmds.formLayout(sync_form_layout, e=True, ap=(cls.sync_multiplier_ffg, \"left\", 0, left_position))\n\n        cmds.formLayout(sync_form_layout, e=True, ac=(reset_sync_multiplier_btn, \"top\", 6, cls.sync_from_range_start_cb))\n        cmds.formLayout(sync_form_layout, e=True, ac=(reset_sync_multiplier_btn, \"left\", 0, cls.sync_multiplier_ffg))\n\n        cmds.formLayout(sync_form_layout, e=True, ac=(cls.sync_btn, \"top\", 4 * spacing, cls.sync_multiplier_ffg))\n        cmds.formLayout(sync_form_layout, e=True, af=(cls.sync_btn, \"bottom\", bottom_offset))\n        cmds.formLayout(sync_form_layout, e=True, ap=(cls.sync_btn, \"left\", 0, left_position))\n        cmds.formLayout(sync_form_layout, e=True, ap=(cls.sync_btn, \"right\", 0, right_position))\n\n        # ---------------------------------------------------------------------\n        # Playblast layout\n        # ---------------------------------------------------------------------\n        playblast_btn = cmds.button(label=\"PLAYBLAST\",\n                                    bgc=cls.BUTTON_COLOR_01,\n                                    c=\"MayaToKeyframeMP.playblast()\",\n                                    parent=playblast_form_layout)\n\n        open_temp_dir_btn = cmds.button(label=\"Open Temp Folder\",\n                                        bgc=cls.BUTTON_COLOR_01,\n                                        c=\"MayaToKeyframeMP.open_temp_dir()\",\n                                        parent=playblast_form_layout)\n\n        clear_temp_dir_btn = cmds.button(label=\"Clear Temp Folder\",\n                                         bgc=cls.BUTTON_COLOR_01,\n                                         c=\"MayaToKeyframeMP.clear_temp_dir()\",\n                                         parent=playblast_form_layout)\n\n        version_label = cmds.text(label=\"v{0}\".format(cls.VERSION), align=\"right\")\n\n        cmds.formLayout(playblast_form_layout, e=True, af=(playblast_btn, \"top\", top_offset))\n        cmds.formLayout(playblast_form_layout, e=True, ap=(playblast_btn, \"left\", 0, left_position))\n        cmds.formLayout(playblast_form_layout, e=True, ap=(playblast_btn, \"right\", 0, right_position))\n\n        cmds.formLayout(playblast_form_layout, e=True, ac=(open_temp_dir_btn, \"top\", spacing, playblast_btn))\n        cmds.formLayout(playblast_form_layout, e=True, ap=(open_temp_dir_btn, \"left\", 0, left_position))\n        cmds.formLayout(playblast_form_layout, e=True, ap=(open_temp_dir_btn, \"right\", 1, 50))\n\n        cmds.formLayout(playblast_form_layout, e=True, ac=(clear_temp_dir_btn, \"top\", spacing, playblast_btn))\n        cmds.formLayout(playblast_form_layout, e=True, ap=(clear_temp_dir_btn, \"left\", 1, 50))\n        cmds.formLayout(playblast_form_layout, e=True, ap=(clear_temp_dir_btn, \"right\", 0, right_position))\n\n        cmds.formLayout(playblast_form_layout, e=True, ac=(version_label, \"top\", spacing, open_temp_dir_btn))\n        cmds.formLayout(playblast_form_layout, e=True, ap=(version_label, \"right\", 0, right_position))\n\n        # ---------------------------------------------------------------------\n        # Update and show\n        # ---------------------------------------------------------------------\n        cls.update_sync_state()\n        cls.on_collapse_changed()\n        cmds.setFocus(cls.sync_btn)\n\n        cmds.showWindow(cls.main_window)\n\n    @classmethod\n    def on_collapse_changed(cls):\n        \"\"\"\n        Callback when the UI collapse state changes.\n        \"\"\"\n        total_height = 0\n        layouts = [cls.sync_layout, cls.playblast_layout]\n        for layout in layouts:\n            total_height += cmds.frameLayout(layout, q=True, h=True)\n\n        cmds.window(MayaToKeyframeMP.main_window, e=True, h=total_height)\n        cls.update_collapse_state()\n\n    @classmethod\n    def update_sync_state(cls):\n        \"\"\"\n        Update the UI based on the current sync state.\n        \"\"\"\n        if cls.sync_script_node_exists():\n            cmds.button(cls.sync_btn, e=True, bgc=cls.SYNC_ACTIVE_COLOR, label=\"SYNCED\")\n        else:\n            cmds.button(cls.sync_btn, e=True, bgc=cls.BUTTON_COLOR_01, label=\"SYNC\")\n\n\nclass KeyframeMPClient(object):\n    \"\"\"\n    Client API for Keyframe MP\n    \"\"\"\n\n    API_VERSION = \"2.0.1\"\n\n    PORT = 17174\n\n    HEADER_SIZE = 10\n\n    kmp_socket = None\n    kmp_initialized = False\n\n    def __init__(self, timeout=2):\n        \"\"\"\n        \"\"\"\n        self.timeout = timeout\n        self.show_timeout_errors = True\n\n    def connect(self, port=-1, display_errors=True):\n        \"\"\"\n        Create a connection with the application.\n\n        :param port: The port Keyframe MP is listening on.\n        :return: True if connection was successful (or already exists). False otherwise.\n        \"\"\"\n        if self.is_connected():\n            return True\n\n        if port < 0:\n            port = self.__class__.PORT\n\n        try:\n            self.__class__.kmp_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\n            self.__class__.kmp_socket.connect((\"localhost\", port))\n            self.__class__.kmp_socket.setblocking(0)\n\n            self.__class__.kmp_initialized = False\n\n        except:\n            self.__class__.kmp_socket = None\n            if display_errors:\n                traceback.print_exc()\n            return False\n\n        return True\n\n    def disconnect(self):\n        \"\"\"\n        Disconnect from the application.\n\n        :return: True if the existing connection was disconnect successfully. False otherwise.\n        \"\"\"\n        result = False\n        if self.__class__.kmp_socket:\n            try:\n                self.__class__.kmp_socket.close()\n                result = True\n            except:\n                traceback.print_exc()\n\n        self.__class__.kmp_socket = None\n        self.__class__.kmp_initialized = False\n\n        return result\n\n    def is_connected(self):\n        \"\"\"\n        Test if a connection exists.\n\n        :return: True if a connection exists. False otherwise.\n        \"\"\"\n        self.show_timeout_errors = False\n        connected = self.__class__.kmp_socket and self.echo(\"conn\")\n        self.show_timeout_errors = True\n\n        if connected:\n            return True\n        else:\n            self.disconnect()\n            return False\n\n    def send(self, cmd):\n        \"\"\"\n        Send a command to the application and wait for a processed reply.\n\n        :param cmd: Dictionary containing the cmd and args\n        :return: Variable depending on cmd.\n        \"\"\"\n        json_cmd = json.dumps(cmd)\n\n        message = []\n        message.append(\"{0:10d}\".format(len(json_cmd)))  # header\n        message.append(json_cmd)\n\n        try:\n            msg_str = \"\".join(message)\n            if sys.version_info[0] == 3:\n                self.__class__.kmp_socket.sendall(msg_str.encode())\n            else:\n                self.__class__.kmp_socket.sendall(\"\".join(message))\n        except:\n            traceback.print_exc()\n            return None\n\n        return self.recv(cmd)\n\n    def recv(self, cmd):\n        \"\"\"\n        Wait for the application to reply to a previously sent cmd.\n\n        :param cmd: Dictionary containing the cmd and args\n        :return: Variable depending on cmd.\n        \"\"\"\n        total_data = []\n        data = \"\"\n        reply_length = 0\n        bytes_remaining = self.__class__.HEADER_SIZE\n\n        begin = time.time()\n        while time.time() - begin < self.timeout:\n\n            try:\n                data = self.__class__.kmp_socket.recv(bytes_remaining)\n            except:\n                time.sleep(0.01)\n                continue\n\n            if data:\n                total_data.append(data)\n\n                bytes_remaining -= len(data)\n                if(bytes_remaining <= 0):\n\n                    if sys.version_info[0] == 3:\n                        for i in range(len(total_data)):\n                            total_data[i] = total_data[i].decode()\n\n                    if reply_length == 0:\n                        header = \"\".join(total_data)\n                        reply_length = int(header)\n                        bytes_remaining = reply_length\n                        total_data = []\n                    else:\n                        reply_json = \"\".join(total_data)\n                        return json.loads(reply_json)\n\n        if self.show_timeout_errors:\n            if \"cmd\" in cmd.keys():\n                cmd_name = cmd[\"cmd\"]\n                print('[KeyframeMP][ERROR] \"{0}\" timed out.'.format(cmd_name))\n            else:\n                print('[KeyframeMP][ERROR] Unknown cmd timed out.')\n\n        return None\n\n    def is_valid_reply(self, reply):\n        \"\"\"\n        Test if a reply from the application is valid. Output any messages.\n\n        :param reply: Dictionary containing the response to a cmd\n        :return: True if valid. False otherwise.\n        \"\"\"\n        if not reply:\n            return False\n\n        if not reply[\"success\"]:\n            print('[KeyframeMP][ERROR] \"{0}\" failed: {1}'.format(reply[\"cmd\"], reply[\"msg\"]))\n            return False\n\n        return True\n\n    def initialize(self):\n        \"\"\"\n        One time initialization required by the application.\n\n        :return: True if successfully initalized. False otherwise.\n        \"\"\"\n        if self.__class__.kmp_initialized:\n            return True\n\n        cmd = {\n            \"cmd\": \"initialize\",\n            \"api_version\": self.__class__.API_VERSION\n        }\n\n        reply = self.send(cmd)\n        if reply and reply[\"success\"] and reply[\"result\"] == 0:\n            self.__class__.kmp_initialized = True\n            return True\n        else:\n            print('[KeyframeMP][ERROR] Initialization failed: {0}'.format(reply[\"msg\"]))\n            self.disconnect()\n            return False\n\n    # ------------------------------------------------------------------\n    # COMMANDS\n    # ------------------------------------------------------------------\n    def echo(self, text):\n        \"\"\"\n        Get an echo response from the application.\n\n        :param text: The string to be sent to the application.\n        :return: A string containing the text on success. None otherwise.\n        \"\"\"\n        cmd = {\n            \"cmd\": \"echo\",\n            \"text\": text\n        }\n\n        reply = self.send(cmd)\n        if self.is_valid_reply(reply):\n            return reply[\"result\"]\n        else:\n            return None\n\n    def get_config(self):\n        \"\"\"\n        Get the configuration settings for the application.\n\n        :return: Dictionary containing the config values.\n        \"\"\"\n        cmd = {\n            \"cmd\": \"get_config\"\n        }\n\n        reply = self.send(cmd)\n        if self.is_valid_reply(reply):\n            return reply\n        else:\n            return None\n\n    def set_playing(self, playing, play_forwards=True):\n        \"\"\"\n        Set the play state to playing or paused. Option to control play direction.\n\n        :param playing: Enable playing state\n        :param play_forwards: Play direction (ignored if playing is False)\n        :return: True on success. False otherwise.\n        \"\"\"\n        cmd = {\n            \"cmd\": \"set_playing\",\n            \"playing\": playing,\n            \"play_forwards\": play_forwards\n        }\n\n        reply = self.send(cmd)\n        if self.is_valid_reply(reply):\n            return True\n        else:\n            return False\n\n    def is_autoplay(self):\n        \"\"\"\n        Get the autoplay state of the player.\n\n        :return: Autoplay state (True/False). None on error.\n        \"\"\"\n        cmd = {\n            \"cmd\": \"is_autoplay\"\n        }\n\n        reply = self.send(cmd)\n        if self.is_valid_reply(reply):\n            return reply[\"autoplay\"]\n        else:\n            return None\n\n    def import_file(self, file_path, name=\"\", range_start=-1, range_end=-1):\n        \"\"\"\n        Import a source file into the project.\n\n        :param file_path: Path to the source\n        :param name: Name of the source\n        :param range_start: Range start frame\n        :param range_end: Range end frame\n        :param parent_id: Parent folder of the source\n        :return: Dictionary representing the source object. None on error.\n        \"\"\"\n        cmd = {\n            \"cmd\": \"import_file\",\n            \"file_path\": file_path,\n            \"name\": name,\n            \"range_start\": range_start,\n            \"range_end\": range_end,\n            \"parent_id\": \"\"\n        }\n\n        reply = self.send(cmd)\n        if self.is_valid_reply(reply):\n            return reply[\"source\"]\n        else:\n            return None\n\n    def get_frame(self):\n        \"\"\"\n        Get the current frame.\n\n        :return: The current frame. Zero on error.\n        \"\"\"\n        cmd = {\n            \"cmd\": \"get_frame\"\n        }\n\n        reply = self.send(cmd)\n        if self.is_valid_reply(reply):\n            return reply[\"frame\"]\n        else:\n            return 0\n\n    def set_frame(self, frame, audio=False, from_range_start=False):\n        \"\"\"\n        Set the current frame.\n\n        :param frame: Requested frame number\n        :param audio: Play audio for the frame after setting it.\n        :param from_range_start: Frame number is relative to the range start.\n        :return: The current frame. Zero on error.\n        \"\"\"\n        cmd = {\n            \"cmd\": \"set_frame\",\n            \"frame\": frame,\n            \"audio\": audio,\n            \"from_range_start\": from_range_start\n        }\n\n        reply = self.send(cmd)\n        if self.is_valid_reply(reply):\n            return reply[\"frame\"]\n        else:\n            return 0\n\n    def get_range(self):\n        \"\"\"\n        Get the current range.\n\n        :return: Tuple containing the range. None on error.\n        \"\"\"\n        cmd = {\n            \"cmd\": \"get_range\"\n        }\n\n        reply = self.send(cmd)\n        if self.is_valid_reply(reply):\n            return (reply[\"start_frame\"], reply[\"end_frame\"])\n        else:\n            return None\n\n    def set_range(self, start_frame, end_frame):\n        \"\"\"\n        Set the current range.\n\n        :param start_frame: Requested range start frame number.\n        :param end_frame: Requested range end frame number.\n        :return: Tuple containing the range. None on error.\n        \"\"\"\n        cmd = {\n            \"cmd\": \"set_range\",\n            \"start_frame\": start_frame,\n            \"end_frame\": end_frame\n        }\n\n        reply = self.send(cmd)\n        if self.is_valid_reply(reply):\n            return (reply[\"start_frame\"], reply[\"end_frame\"])\n        else:\n            return None\n\n\nif __name__ == \"__main__\":\n    MayaToKeyframeMP.display()\n" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "E" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -image "play_hover.png" 
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "python" 
+            -longDivider 1
+            menuEditorMenuItem2;
+
+        menuItem
+            -label "Space Switcher Utilities V1" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "import space_switcher_utils_v01\nimport importlib\n\nimportlib.reload(space_switcher_utils_v01)\nspace_switcher_utils_v01.main()" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "SE" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -image "C:/Users/Saamir/Documents/maya/2024/prefs/icons/ssu_icon.png" 
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "python" 
+            -longDivider 1
+            menuEditorMenuItem1;
+
+        menuItem
+            -label "Studio Library" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "\n# -----------------------------------\n# Studio Library\n# www.studiolibrary.com\n# -----------------------------------\n\nimport os\nimport sys\n    \nif not os.path.exists(r'D:\\Maya\\Tools\\Studio Library\\studiolibrary-2.9.6.b3\\src'):\n    raise IOError(r'The source path \"D:\\Maya\\Tools\\Studio Library\\studiolibrary-2.9.6.b3\\src\" does not exist!')\n    \nif r'D:\\Maya\\Tools\\Studio Library\\studiolibrary-2.9.6.b3\\src' not in sys.path:\n    sys.path.insert(0, r'D:\\Maya\\Tools\\Studio Library\\studiolibrary-2.9.6.b3\\src')\n    \nimport studiolibrary\nstudiolibrary.main()\n" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "W" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -image "D:\\Maya\\Tools\\Studio Library\\studiolibrary-2.9.6.b3\\src\\studiolibrary\\resource\\icons\\icon.png" 
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "python" 
+            -longDivider 1
+            menuEditorMenuItem4;
+
+        menuItem
+            -label "MGPickerStudio_AnimatorMode" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "string $mgpicker_programDir = `getenv \"MGPICKER_PROGRAM_FILE_DIR\"`;if(`filetest -d $mgpicker_programDir`){eval (\"source \\\"\"+$mgpicker_programDir+\"/MGPicker_WrittenByMiguel.mel\"+\"\\\"\");}else { eval (\"source \\\"D:/Maya/Tools/MG-PickerStudio.Windows.mayaPlugin.v1.99.releaseDate20230423/MG-PickerStudio/MGPicker_Program/MGPicker_WrittenByMiguel.mel\\\"\"); }\nMG_PickerStudio 1;" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -image "D:\\Maya\\Tools\\MG-PickerStudio.Windows.mayaPlugin.v1.99.releaseDate20230423\\MG-PickerStudio\\MGPicker_Program\\Icons\\Colored\\Picker_animModeIcon.png" 
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem5;
+
+        menuItem
+            -label "MGPickerStudio_DesignerMode" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "string $mgpicker_programDir = `getenv \"MGPICKER_PROGRAM_FILE_DIR\"`;if(`filetest -d $mgpicker_programDir`){eval (\"source \\\"\"+$mgpicker_programDir+\"/MGPicker_WrittenByMiguel.mel\"+\"\\\"\");}else { eval (\"source \\\"D:/Maya/Tools/MG-PickerStudio.Windows.mayaPlugin.v1.99.releaseDate20230423/MG-PickerStudio/MGPicker_Program/MGPicker_WrittenByMiguel.mel\\\"\"); }\nMG_PickerStudio 0;" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -image "D:\\Maya\\Tools\\MG-PickerStudio.Windows.mayaPlugin.v1.99.releaseDate20230423\\MG-PickerStudio\\MGPicker_Program\\Icons\\Colored\\Picker_designerModeIcon.png" 
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem9;
+
+        menuItem
+            -label "Anim School Picker" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "loadPlugin -qt \"D:/Maya/Tools/AnimSchoolPickerPC/maya2024/AnimSchoolPicker.mll\";\nAnimSchoolPicker();" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -image "D:/Maya/Tools/AnimSchoolPickerPC/maya2023\\AnimSchoolLogoIcon.png" 
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem6;
+
+        menuItem
+            -label "DreamWall Picker" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "python(\"import dwpicker; dwpicker.show()\");" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem8;
+
+        menuItem
+            -label "AutoBlaster" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "import importlib\nimport AutoBlaster\nimportlib.reload(AutoBlaster)\nAutoBlaster.CreateUI()" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -image "movie.svg" 
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "python" 
+            -longDivider 1
+            menuEditorMenuItem14;
+
+        menuItem
+            -label "BB Video Converter" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "\"\"\"\nThis script is designed for converting video files between the formats .mov and .mp4, and converting video files to .gif using ffmpeg.\nIt also provides an option to stitch multiple files together into one output file.\n\nffmpeg is required for this script to work. It can be downloaded from https://ffmpeg.org/download.html\n\nCreated by Bonny Baez\nLinkedIn: https://www.linkedin.com/in/bonnybaez/\nWebsite: https://bonnyanimator.com/\n\"\"\"\n\nimport subprocess\nimport os\nimport tempfile\nimport maya.cmds as cmds\n\n\nclass BB_MG4_Converter(object):\n\n    def __init__(self):\n        self.files_path = []  # List to store paths of files selected by the user.\n        self.output_directory = \"\"  # Stores the output directory selected by the user.\n        self.create_widgets()  # Call the function to create the GUI.\n\n    def create_widgets(self):\n        # Window configuration\n        self.window = cmds.window(title=\"BB Video Converter\", widthHeight=(440, 400))\n        cmds.columnLayout(adjustableColumn=True)\n\n        # Button to open the file dialog and select files to convert\n        self.select_button = cmds.button(label=\"Select files\", command=self.select_files, width=50, height=30, backgroundColor=(0.0, 0.6, 0.9))\n\n        # Button to start the conversion process\n        self.convert_button = cmds.button(label=\"Convert MP4 <=> MOV\", command=self.convert_files, width=50, height=30, backgroundColor=(0.0, 0.6, 0.3))\n\n        # Button to start the conversion process to GIF\n        self.convert_to_gif_button = cmds.button(label=\"Convert to GIF\", command=self.convert_to_gif, width=50, height=30, backgroundColor=(0.9, 0.6, 0.0))\n\n        # Separator for GUI organization\n        cmds.separator(height=5)\n\n        # OptionMenu for scale selection\n        self.scale_option_menu = cmds.optionMenu(label='Scale:')\n        for scale in ['460', '720', '1024', '1080']:\n            cmds.menuItem(label=scale)\n        cmds.optionMenu(self.scale_option_menu, edit=True, select=2)  # Default selection is '720p'\n\n        cmds.separator(height=5)\n\n        # OptionMenu for FPS selection\n        self.fps_option_menu = cmds.optionMenu(label='FPS:')\n        for fps in ['12', '24', '30', '60']:\n            cmds.menuItem(label=fps)\n        cmds.optionMenu(self.fps_option_menu, edit=True, select=3)  # Default selection is '30fps'\n\n        cmds.separator(height=5)\n\n        # Checkbox for custom output location\n        self.use_custom_location_checkbox = cmds.checkBox(label='Use custom location', changeCommand=self.toggle_custom_location)\n\n        # Select custom location\n        self.custom_location_field = cmds.textFieldButtonGrp(label='Custom Location:', columnAlign=[1, 'left'], buttonLabel='Select', buttonCommand=self.select_output_directory, enable=False)\n\n        # List to display selected files\n        self.file_display_list = cmds.textScrollList(allowMultiSelection=True, height=150)\n\n        # Buttons to reorder items from the file list\n        cmds.rowLayout(numberOfColumns=4)\n        self.move_up_button = cmds.button(label=\"Move Up\", command=self.move_up, width=100, height=30)\n        self.move_down_button = cmds.button(label=\"Move Down\", command=self.move_down, width=100, height=30)\n        self.remove_button = cmds.button(label=\"Remove\", command=self.remove, width=100, height=30)\n        self.remove_all_button = cmds.button(label=\"Remove All\", command=self.remove_all, width=100, height=30)\n        cmds.setParent(\"..\")\n\n        # Checkbox and OptionMenu for file stitching\n        cmds.rowLayout(numberOfColumns=3)\n        self.stitch_to_checkbox = cmds.checkBox(label=\"Stitch to:\", changeCommand=self.toggle_stitch_option)\n        self.stitch_option_menu = cmds.optionMenu(enable=False)\n        cmds.menuItem(label='MOV')\n        cmds.menuItem(label='MP4')\n        cmds.menuItem(label='GIF')\n\n        # Button for stitching files\n        self.stitch_button = cmds.button(label=\"Stitch\", command=self.stitch_files, enable=False)\n\n        # Display the window\n        cmds.showWindow(self.window)\n\n    def select_files(self, *args):\n        # Opens a file dialog to allow the user to select the files to convert. Appends the selected file paths to self.files_path and updates the file display list\n        new_files_path = cmds.fileDialog2(fileMode=4, dialogStyle=2, caption=\"Select files\")\n        if new_files_path:  # Check if any files were selected\n            self.files_path += new_files_path\n        self.populate_file_display_list()\n\n    def populate_file_display_list(self):\n        # Clears and repopulates the file display list with the file names of the currently selected files\n        cmds.textScrollList(self.file_display_list, edit=True, removeAll=True)\n        for i, file_path in enumerate(self.files_path, start=1):\n            file_name = os.path.basename(file_path)\n            enumerated_file_name = f\"{i}. {file_name}\"\n            cmds.textScrollList(self.file_display_list, edit=True, append=enumerated_file_name)\n\n    # ***Buttons to organize list items***\n    def move_up(self, *args):\n        # Get the currently selected items\n        selected_items = cmds.textScrollList(self.file_display_list, query=True, selectIndexedItem=True)\n        # If no items are selected, do nothing\n        if not selected_items:\n            return\n        # For each selected item, swap its position in the file list with the item above it, unless it is the first item\n        for index in selected_items:\n            if index > 1:  # can't move first item up\n                self.files_path[index-2], self.files_path[index-1] = self.files_path[index-1], self.files_path[index-2]\n        # Repopulate the file list to reflect the new order\n        self.populate_file_display_list()\n        # Reselect the moved items\n        for index in selected_items:\n            if index > 1:\n                cmds.textScrollList(self.file_display_list, edit=True, selectIndexedItem=index-1)\n\n    def move_down(self, *args):\n        selected_items = cmds.textScrollList(self.file_display_list, query=True, selectIndexedItem=True)\n        if not selected_items:\n            return\n        for index in selected_items[::-1]:  # reverse so we move items from bottom first\n            if index < cmds.textScrollList(self.file_display_list, q=True, numberOfItems=True):\n                self.files_path[index-1], self.files_path[index] = self.files_path[index], self.files_path[index-1]\n        self.populate_file_display_list()\n        for index in selected_items:\n            if index < cmds.textScrollList(self.file_display_list, q=True, numberOfItems=True):\n                cmds.textScrollList(self.file_display_list, edit=True, selectIndexedItem=index+1)\n\n    def remove(self, *args):\n        selected_items = cmds.textScrollList(self.file_display_list, query=True, selectIndexedItem=True)\n        if not selected_items:\n            return\n        for index in sorted(selected_items, reverse=True):\n            del self.files_path[index-1]\n        self.populate_file_display_list()\n\n    def remove_all(self, *args):\n        self.files_path = []\n        cmds.textScrollList(self.file_display_list, edit=True, removeAll=True)\n\n    # ***Buttons to convert files***\n    def select_output_directory(self, *args):\n        # Opens a file dialog to allow the user to select the output directory for file conversion. Stores the selected directory in self.output_directory and updates the custom location fiel\n        self.output_directory = cmds.fileDialog2(fileMode=3, dialogStyle=2, caption=\"Select output directory\")[0]\n        cmds.textFieldButtonGrp(self.custom_location_field, edit=True, text=self.output_directory)\n\n    def toggle_custom_location(self, *args):\n        # Toggles the custom location field and check box according to the check box's current value\n        custom_location_enabled = cmds.checkBox(self.use_custom_location_checkbox, query=True, value=True)\n        cmds.textFieldButtonGrp(self.custom_location_field, edit=True, enable=custom_location_enabled)\n\n    def toggle_stitch_option(self, *args):\n        # Toggles the stitch options and button according to the stitch to check box's current value\n        stitch_option_enabled = cmds.checkBox(self.stitch_to_checkbox, query=True, value=True)\n        cmds.optionMenu(self.stitch_option_menu, edit=True, enable=stitch_option_enabled)\n        cmds.button(self.stitch_button, edit=True, enable=stitch_option_enabled)\n\n    # ***Buttons to convert files***\n    def convert_files(self, *args):\n        # Converts the selected files from .mp4 to .mov or from .mov to .mp4 using ffmpeg. If the custom location checkbox is checked, the converted files will be saved in the selected output directory\n        \n        # Check if ffmpeg is installed. If not, show a confirmation dialog and return.\n        if subprocess.call('ffmpeg -version', shell=True) != 0:\n            cmds.confirmDialog(title='ffmpeg not found', message='ffmpeg not found! Make sure it is properly installed. It can be downloaded from https://ffmpeg.org/download.html', button=['OK'])\n            return\n        \n        # If files are selected, start converting\n        if self.files_path:\n            for file_path in self.files_path:\n                # If the file is an .mp4, convert it to .mov\n                if file_path.endswith(\".mp4\"):\n                    output_path = os.path.splitext(file_path)[0] + \".mov\"\n                    if cmds.checkBox(self.use_custom_location_checkbox, query=True, value=True):\n                        output_path = os.path.join(self.output_directory, os.path.basename(output_path))\n                    os.system(f'ffmpeg -i \"{file_path}\" -codec:v prores -q:v 0 -map 0 -f mov \"{output_path}\"')\n                # If the file is a .mov, convert it to .mp4\n                elif file_path.endswith(\".mov\"):\n                    output_path = os.path.splitext(file_path)[0] + \".mp4\"\n                    if cmds.checkBox(self.use_custom_location_checkbox, query=True, value=True):\n                        output_path = os.path.join(self.output_directory, os.path.basename(output_path))\n                    os.system(f'ffmpeg -i \"{file_path}\" -vcodec h264 -acodec mp2 \"{output_path}\"')\n\n    def convert_to_gif(self, *args):\n        if subprocess.call('ffmpeg -version', shell=True) != 0:\n            cmds.confirmDialog(title='ffmpeg not found', message='ffmpeg not found! Make sure it is properly installed.', button=['OK'])\n            return\n        if self.files_path:\n            for file_path in self.files_path:\n                output_path = os.path.splitext(file_path)[0] + \".gif\"\n                if cmds.checkBox(self.use_custom_location_checkbox, query=True, value=True):\n                    output_path = os.path.join(self.output_directory, os.path.basename(output_path))\n                scale = cmds.optionMenu(self.scale_option_menu, query=True, value=True)\n                fps = cmds.optionMenu(self.fps_option_menu, query=True, value=True)\n                os.system(f'ffmpeg -i \"{file_path}\" -vf \"scale={scale}:-1:flags=lanczos,fps={fps},split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse\" -loop 0 \"{output_path}\"')\n \n    # *** Stitch files ***\n    def stitch_files(self, *args):\n        if subprocess.call('ffmpeg -version', shell=True) != 0:\n            cmds.confirmDialog(title='ffmpeg not found', message='ffmpeg not found! Make sure it is properly installed.', button=['OK'])\n            return\n\n        if self.files_path:\n            file_list_name = tempfile.mktemp(dir=os.path.expanduser('~'), suffix=\".txt\")\n            standardized_files = []\n\n            # Get selected fps\n            fps = cmds.optionMenu(self.fps_option_menu, query=True, value=True)  \n\n            # Standardization of codec settings and frame rates\n            for file_path in self.files_path:\n                output_path = os.path.splitext(file_path)[0] + \"_standardized.mp4\"\n                standardized_files.append(output_path)\n                os.system(f'ffmpeg -i \"{file_path}\" -vcodec h264 -acodec mp2 \"{output_path}\"')\n            \n            with open(file_list_name, 'w') as f:\n                for file_path in standardized_files:\n                    f.write(f'file \\'{file_path}\\'\\n')\n\n            format = cmds.optionMenu(self.stitch_option_menu, query=True, value=True).lower()\n\n            # Prompt user to select the output file\n            output_path = cmds.fileDialog2(fileMode=0, dialogStyle=2, caption=\"Save stitched file as\", fileFilter=format.upper() + \" Files (*.\" + format + \")\")[0]\n            \n            if format in [\"mp4\", \"mov\"]:\n                os.system(f'ffmpeg -f concat -safe 0 -i \"{file_list_name}\" -c copy \"{output_path}\"')\n            elif format == \"gif\":\n                # Get selected scale\n                scale = cmds.optionMenu(self.scale_option_menu, query=True, value=True)\n\n                os.system(f'ffmpeg -f concat -safe 0 -i \"{file_list_name}\" -vf \"fps={fps},scale={scale}:-1:flags=lanczos,split[s0][s1]; [s0]palettegen=max_colors=256:reserve_transparent=0[p]; [s1][p]paletteuse\" -y \"{output_path}\"')\n            os.remove(file_list_name)\n            \n            # Cleanup temporary standardized files\n            for file_path in standardized_files:\n                os.remove(file_path)\n\n\n\n# Create an instance of the BB_MG4_Converter class\nif __name__ == \"__main__\":\n    VideoConverter = BB_MG4_Converter()\n" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -image "C:/Users/Saamir/Documents/maya/2024/prefs/icons/mp4_to_mov.png" 
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "python" 
+            -longDivider 1
+            menuEditorMenuItem13;
+
+        menuItem
+            -label "LMspring3" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "import LMspring3.LMspring3 as lms3\nlmspring=lms3.LMspring()\nlmspring.showUI()" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -image "C:/Users/Saamir/Documents/maya/2024/scripts/LMspring3/LMspring3Icon.png" 
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "python" 
+            -longDivider 1
+            menuEditorMenuItem12;
+
+        menuItem
+            -label "Universal IK-FK Switcher" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "\"\"\"\nYou can use this script for any commercial or non-commercial projects. You're not allowed to sell this script. \nAuthor - Petar3D\nInitial Release Date - 10.05.2023\nVersion - 1.0\n\nDescription - Tool that allows you to build a temporary IK/FK setup on any rig, while preserving animation. Example - You select the controls for you arm FK chain (Shoulder, Elbow, Wrist), \nand then click the \"FK to IK\" button to apply an IK setup on top of your original FK controls. You can also isolate the code from the UI so you can put it into a marking menu or on the shelf.\n\n\"\"\"\n\nimport maya.cmds as cmds\nimport maya.OpenMaya as om\nfrom sys import exit\n\n\n##################################################################################################################################################################################################################\n\ndef filterCurve_staticChannels(control):\n#APPLIES A EULER FILTER AND REMOVES STATIC CHANNELS    \n    refApplyKeyReducer = cmds.checkBoxGrp(\"ApplyKeyReducer_CheckBox\", q=True, v1=True)\n    refKeyReducerIntensity = cmds.floatFieldGrp(\"Intensity_FloatField\", q=True, v1=True)\n    refRemoveStaticChannels = cmds.checkBoxGrp(\"RemoveStaticChannels_CheckBox\", q=True, v1=True)\n    cmds.select(control)\n    if refRemoveStaticChannels:\n        cmds.delete(staticChannels=True, hi=\"none\", cp=False, s=False)    \n    cmds.select(control)\n    cmds.filterCurve()\n    if refApplyKeyReducer:\n        cmds.filterCurve(f=\"keyReducer\", pm=1, pre=refKeyReducerIntensity)\n\ndef lastKeyframeComparison(*keyframes):\n#GATHERS THE LAST KEYFRAME OF EVERY ORIGINAL CONTROL AND COMPARES TO SEE WHICH ONE WAS THE FURTHEST IN THE TIMELINE\n    lastKeyframe = max(*keyframes)\n    return lastKeyframe\n    \ndef lastKeyframeCut(lastKeyframe, *controls):\n#FOR EVERY NEW CONTROL CREATED, WE CUT ITS TIMELINE UP TO WHERE THE LAST KEYFRAME OF THE PREVIOUS CONTROL WAS \n    timelineEnd = cmds.playbackOptions(max=True, q=True)\n    for control in controls:\n        if timelineEnd > lastKeyframe:\n            cmds.cutKey(control, time=(lastKeyframe + 1, timelineEnd))\n\n    \n           \ndef hideAttributes(type, *controls):\n#HIDES UNNECESSARY ATTRIBUTES ON THE CONTROLS        \n    for item in controls:\n        for attr in [\".\" + type + \"X\", \".\" + type + \"Y\", \".\" + type + \"Z\"]:\n            cmds.setAttr(item + attr, k=False, cb=False)\n            \ndef adjustControlSize(size, *controls):\n#ADJUSTS THE SCALE OF THE CONTROLS, WHICH IN TURN RESETS THE SLIDER TO THE ORIGINAL VALUE\n    for ctrl in controls:\n        for attr in [\"Shape.localScaleX\", \"Shape.localScaleY\", \"Shape.localScaleZ\"]:\n            cmds.setAttr(ctrl + attr, size)\n            \n\ndef formLayout(name, topCoordinates, leftCoordinates):\n#ADJUSTS THE POSITION OF THE UI FEATURES\n    cmds.formLayout(\"formLayout\", edit=True, attachForm=[(name, \"top\",topCoordinates), (name, \"left\",leftCoordinates)])    \n                \n\ndef assistMessage(message, time):\n#POPS UP A MESSAGE ON THE USER'S SCREEN TO INFORM THEM OF SOMETHING\n    cmds.inViewMessage(amg=message, pos='midCenter', fade=True, fst=time, ck=True)\n    exit()\n    \ndef locatorSize(control):\n    if cmds.currentUnit(q=True) == \"m\":\n        for attr in [\".scaleX\", \".scaleY\", \".scaleZ\"]:\n            cmds.setAttr(control + attr, 0.001)\n            \ndef checkLocked(control):\n#CHECK WHICH ATTRIBUTES ON THE CONTROL ARE LOCKED, SO AS TO KNOW WHICH ONES TO SKIP WHEN APPLYING CONSTRAINTS\n        attributes = [\".rotateX\", \".rotateY\", \".rotateZ\"]\n        lockedAttributes = []\n        for attr in attributes:\n            if cmds.getAttr(control + attr, lock=True):\n                lockedAttributes.append(attr.lower()[-1:])\n        return lockedAttributes\n        \ndef constraint(parent, child, type, mo):\n#CONSTRAINT SYSTEM\n    lockedAttributes = checkLocked(child)\n    if type == \"parent\":\n        cmds.parentConstraint(parent, child, maintainOffset = mo, skipRotate = lockedAttributes)\n    if type == \"point\":\n        cmds.pointConstraint(parent, child, maintainOffset = mo, skip = lockedAttributes)\n    if type == \"orient\":\n        cmds.orientConstraint(parent, child, maintainOffset = mo, skip = lockedAttributes)           \n\n##################################################################################################################################################################################################################\n        \n        \ndef fk_To_IK():\n#CREATES A TEMPORARY IK SET-UP BY SELECTING EXISTING FK CONTROLS\n\n    refPreserveAnimation = cmds.checkBoxGrp(\"PreserveAnimation_CheckBox\", q=True, v1=True)\n    refHideOriginalControls = cmds.checkBoxGrp(\"HideOriginalControls_CheckBox\", q=True, v1=True)\n\n    #SEPARATES THE SELECTED CONTROLS INTO THEIR OWN VARIABLES\n    fk_CTRLS = cmds.ls(sl=True)\n    if len(fk_CTRLS) != 3:\n        assistMessage(\"<hl>Incorrect number of controls selected. To apply an IK setup, you need to select 3 FK controls, in order of parent to child.<hl>\", 4000)\n    parent_CTRL = fk_CTRLS[0]\n    middle_CTRL = fk_CTRLS[1]\n    child_CTRL = fk_CTRLS[2]\n    cmds.select(cl=True)\n    \n    #QUERIES THE START AND END FRAME OF THE CURRENT TIMELINE\n    timelineStart = cmds.playbackOptions(min=True, q=True)\n    timelineEnd = cmds.playbackOptions(max=True, q=True)\n\n    #CREATES TEMPORARY CONTROLS\n    parent_temp_JNT = cmds.joint(n=parent_CTRL + \"_temp_JNT\")\n    middle_temp_JNT = cmds.joint(n=middle_CTRL + \"_temp_JNT\")\n    child_temp_JNT = cmds.joint(n=child_CTRL + \"_temp_JNT\")\n\n    temp_IK_CTRL = cmds.spaceLocator(n=child_CTRL + \"_temp_IK_CTRL\")[0]\n    locatorSize(temp_IK_CTRL)\n    temp_PV = cmds.spaceLocator(n=middle_CTRL + \"_temp_PV\")[0]\n    locatorSize(temp_PV)\n    hideAttributes(\"rotate\", temp_PV)\n    hideAttributes(\"scale\", temp_IK_CTRL, temp_PV)\n    \n    original_RO = cmds.getAttr(child_CTRL + \".rotateOrder\")  #STORES THE ROTATION ORDER OF THE CURRENT CONTROL, TO BE ASSIGNED TO THE TEMP CONTROLS\n\n    temp_IK_Contents = [parent_CTRL, middle_CTRL, child_CTRL, temp_IK_CTRL, temp_PV]\n    temp_IK_Group = cmds.group(parent_temp_JNT, temp_IK_CTRL, temp_PV, n=parent_CTRL + \"_temp_IK_Group\")\n    \n    \n    #CREATES EMPTY GROUPS AS PROXIES FOR REFERENCING THE ACTUAL CONTROLS LATER ON\n    for obj in temp_IK_Contents:\n        cmds.group(n=obj + \"_temp_IK_Name\", em=True, p=temp_IK_Group)\n\n\n    def get_PoleVectorPosition(pos_Parent, pos_Middle, pos_Child):\n        vector_parentJoint = om.MVector(pos_Parent[0], pos_Parent[1], pos_Parent[2])\n        vector_middleJoint = om.MVector(pos_Middle[0], pos_Middle[1], pos_Middle[2])\n        vector_childJoint = om.MVector(pos_Child[0], pos_Child[1], pos_Child[2])\n\n        line = (vector_childJoint - vector_parentJoint) \n        point = (vector_middleJoint - vector_parentJoint)\n        \n        scale_value = (line * point) / (line * line)\n        proj_vec = line * scale_value + vector_parentJoint\n        \n        parent_to_middle_len = (vector_middleJoint - vector_parentJoint).length()\n        middle_to_child_len = (vector_childJoint - vector_middleJoint).length()\n        total_length = parent_to_middle_len + middle_to_child_len\n        \n        position_poleVector = (vector_middleJoint - proj_vec).normal() * total_length + vector_middleJoint\n        \n        return position_poleVector\n\n    #SNAPS THE TEMP CONTROLS TO THE POSITION OF THE ORIGINAL CONTROLS, BAKES THE ANIMATION DATA, THEN DELETES CONSTRAINTS\n    def positionalSetup(parent, child):\n        cmds.setAttr(child + \".rotateOrder\", original_RO)\n        cmds.matchTransform(child, parent, position=True, rotation=True)\n        if \"temp_PV\" in child:\n            position_parentJoint = cmds.xform(parent_temp_JNT, q=True, ws=True, t=True)\n            position_middleJoint = cmds.xform(middle_temp_JNT, q=True, ws=True, t=True)\n            position_childJoint = cmds.xform(child_temp_JNT, q=True, ws=True, t=True)\n            position = get_PoleVectorPosition(position_parentJoint, position_middleJoint, position_childJoint)\n            cmds.move(position.x, position.y, position.z, child)\n        if \"JNT\" in child:\n            cmds.makeIdentity(child, apply=True, t=True, r=True, s=True)\n        lastKeyframe = cmds.findKeyframe(parent, which=\"last\")\n        constraint(parent, child, \"parent\", True)\n        cmds.select(child)\n        if refPreserveAnimation:\n            cmds.bakeResults(t=(timelineStart, timelineEnd))                \n        cmds.delete(cmds.listRelatives(type=\"constraint\"))\n        return lastKeyframe\n\n    parentLastKeyframe = positionalSetup(parent_CTRL, parent_temp_JNT)\n    middleLastKeyframe = positionalSetup(middle_CTRL, middle_temp_JNT)\n    childLastKeyframe = positionalSetup(child_CTRL, child_temp_JNT)\n    positionalSetup(child_temp_JNT, temp_IK_CTRL)\n    positionalSetup(middle_temp_JNT, temp_PV)\n    \n    #CUTS THE TIMELINE UP TO WHERE THE LAST KEYFRAME WAS, FROM THE PREVIOUS CONTROLS\n    lastKeyframe = lastKeyframeComparison(parentLastKeyframe, middleLastKeyframe, childLastKeyframe)\n    lastKeyframeCut(lastKeyframe, temp_IK_CTRL, temp_PV)\n\n    #REVERSE CONSTRAINT FROM THE TEMP CONTROLS TO THE ORIGINALS \n   \n    constraint(parent_temp_JNT, parent_CTRL, \"orient\", True)\n    constraint(middle_temp_JNT, middle_CTRL, \"orient\", True)\n    constraint(child_temp_JNT, child_CTRL, \"orient\", True)\n    \n    constraint(parent_CTRL, parent_temp_JNT, \"point\", True)\n    constraint(temp_IK_CTRL, child_temp_JNT, \"orient\", True)\n\n\n    #SETS PREFERRED ANGLE ON THE TEMP JOINT CHAIN, AND APPLIES AN IK HANDLE ON IT\n    cmds.joint(parent_temp_JNT, e=True, spa=True, ch=True)\n    temp_IK_Handle = cmds.ikHandle(n=temp_IK_CTRL + \"_ikHandle1\", sj=parent_temp_JNT, ee=child_temp_JNT)[0]\n    cmds.poleVectorConstraint(temp_PV, temp_IK_Handle)\n    cmds.parent(temp_IK_Handle, temp_IK_CTRL, s=True)\n\n    \n    #CLEAN-UP\n    objectsToHide = [parent_CTRL, middle_CTRL, child_CTRL]\n    if refHideOriginalControls:\n        cmds.hide(objectsToHide)\n    cmds.setAttr(parent_temp_JNT + \".visibility\", 0)\n    cmds.setAttr(temp_IK_Handle + \".visibility\", 0)\n    filterCurve_staticChannels(temp_IK_CTRL)\n    filterCurve_staticChannels(temp_PV)\n    cmds.lockNode(temp_IK_Group)\n\n    \n    #LINK THE UI SLIDER TO THE LOCAL SCALE OF THE CONTROLS, SO THE USER CAN ADJUST THEM MANUALLY BASED ON THE RIG \n    refControlSize = cmds.floatSliderGrp(\"ControlSize_FloatSlider\", q=True, v=True)\n    cmds.connectControl(\"ControlSize_FloatSlider\", temp_IK_CTRL + \"Shape.localScaleX\", temp_IK_CTRL + \"Shape.localScaleY\", temp_IK_CTRL + \"Shape.localScaleZ\",\n    temp_PV + \"Shape.localScaleX\", temp_PV + \"Shape.localScaleY\", temp_PV + \"Shape.localScaleZ\")\n    adjustControlSize(refControlSize, temp_IK_CTRL, temp_PV)\n    \n    cmds.select(temp_IK_CTRL)\n    \n        \n#CREATES A TEMPORARY FK SET-UP BY SELECTING EXISTING IK CONTROLS\ndef ik_To_FK():\n    refPreserveAnimation = cmds.checkBoxGrp(\"PreserveAnimation_CheckBox\", q=True, v1=True)\n    refHideOriginalControls = cmds.checkBoxGrp(\"HideOriginalControls_CheckBox\", q=True, v1=True)\n    \n    #SEPARATES THE SELECTED CONTROLS INTO THEIR OWN VARIABLES\n    ik_CTRLS = cmds.ls(sl=True)\n    if len(ik_CTRLS) != 2:\n        assistMessage(\"<hl>Incorrect number of controls selected. To apply an FK setup, you need to select the Pole Vector first and then the IK Control, in order.<hl>\", 4000)\n    poleVector = ik_CTRLS[0]\n    ikControl = ik_CTRLS[1]\n    \n\n    #QUERIES THE START AND END FRAME OF THE CURRENT TIMELINE\n    timelineStart = cmds.playbackOptions(min=True, q=True)\n    timelineEnd = cmds.playbackOptions(max=True, q=True)\n    cmds.currentTime(timelineStart, e=True)\n    \n    #FROM THE POLE VECTOR, WE DERIVE THE SELECTION OF THE PARENT AND MIDDLE JOINT THAT THE IK HANDLE INFLUENCES, AND STORE THEM IN VARIABLES\n    cmds.select(poleVector, hi=True)\n    poleVectorHierarchy = cmds.ls(sl=True)\n    \n    for obj in poleVectorHierarchy:\n        poleVectorConstraint = cmds.listConnections(obj, type = \"poleVectorConstraint\")\n        ikHandle = cmds.listConnections(poleVectorConstraint, type = \"ikHandle\")\n        if ikHandle != None:\n            break    \n        else:\n            assistMessage(\"<hl>Couldn't obtain IK handle from the rig. Selection order must be Pole Vector first, then IK control. Otherwise script may not work with this rig.<hl>\", 4000)\n\n    jointList = cmds.ikHandle(ikHandle, q=True, jl=True)\n    parent_JNT = jointList[0]\n    middle_JNT = jointList[1]\n  \n    \n    #CREATE 3 TEMP LOCATORS, ADD A GROUP ON TOP OF THEM AND PARENT THEM TO EACH OTHER\n    temp_FK_Group = cmds.group(em=True, n=parent_JNT + \"_temp_FK_Group\")\n        \n    temp_parent_FK_CTRL = cmds.spaceLocator(n=parent_JNT + \"_temp_parent_FK_CTRL\")[0]\n    locatorSize(temp_parent_FK_CTRL)\n    temp_parent_FK_CTRL_GRP = cmds.group(temp_parent_FK_CTRL, n=temp_parent_FK_CTRL + \"_GRP\")\n    cmds.parent(temp_parent_FK_CTRL_GRP, temp_FK_Group)\n    \n    temp_middle_FK_CTRL = cmds.spaceLocator(n=middle_JNT + \"_temp_middle_FK_CTRL\")[0]\n    locatorSize(temp_middle_FK_CTRL)\n    temp_middle_FK_CTRL_GRP = cmds.group(temp_middle_FK_CTRL, n=temp_middle_FK_CTRL + \"_GRP\")\n    cmds.parent(temp_middle_FK_CTRL_GRP, temp_parent_FK_CTRL)\n\n    temp_child_FK_CTRL = cmds.spaceLocator(n=ikControl + \"_temp_child_FK_CTRL\")[0]\n    locatorSize(temp_child_FK_CTRL)\n    temp_child_FK_CTRL_GRP = cmds.group(temp_child_FK_CTRL, n=temp_child_FK_CTRL + \"_GRP\")\n    cmds.parent(temp_child_FK_CTRL_GRP, temp_middle_FK_CTRL)\n    \n    temp_poleVector_CTRL = cmds.spaceLocator(n=poleVector + \"_temp_poleVector_CTRL\")[0]\n    temp_poleVector_CTRL_GRP = cmds.group(temp_poleVector_CTRL, n=temp_poleVector_CTRL + \"_GRP\")\n    cmds.parent(temp_poleVector_CTRL_GRP, temp_parent_FK_CTRL)\n    \n    temp_FK_Contents = [ikControl, poleVector, ikHandle[0], temp_parent_FK_CTRL, temp_middle_FK_CTRL, temp_child_FK_CTRL, temp_poleVector_CTRL]\n    \n    \n    #CREATES EMPTY GROUPS AS PROXIES FOR REFERENCING THE ACTUAL CONTROLS LATER ON\n    for obj in temp_FK_Contents:\n        cmds.group(n=obj + \"_temp_FK_Name\", em=True, p=temp_FK_Group)\n        \n    hideAttributes(\"translate\", temp_parent_FK_CTRL, temp_middle_FK_CTRL, temp_child_FK_CTRL)\n    hideAttributes(\"scale\", temp_parent_FK_CTRL, temp_middle_FK_CTRL, temp_child_FK_CTRL)\n    \n    original_RO = cmds.getAttr(ikControl + \".rotateOrder\")\n\n    \n    #SNAPS THE TEMP CONTROLS TO THE POSITION OF THE ORIGINAL CO NTROLS, BAKES THE ANIMATION DATA, THEN DELETES CONSTRAINTS\n    def positionalSetup(parent, group, child):\n        cmds.setAttr(child + \".rotateOrder\", original_RO)\n        cmds.matchTransform(group, parent, position=True, rotation=True)     \n        constraint(parent, child, \"parent\", True) \n        cmds.select(child)\n        lastKeyframe = cmds.findKeyframe(parent, which=\"last\")\n        if refPreserveAnimation:\n            cmds.bakeResults(t=(timelineStart, timelineEnd))\n        cmds.delete(cmds.listRelatives(type=\"constraint\"))\n        return lastKeyframe\n\n    positionalSetup(parent_JNT, temp_parent_FK_CTRL_GRP, temp_parent_FK_CTRL)\n    positionalSetup(middle_JNT, temp_middle_FK_CTRL_GRP, temp_middle_FK_CTRL)\n    ikControlLastKeyframe = positionalSetup(ikControl, temp_child_FK_CTRL_GRP, temp_child_FK_CTRL)\n    poleVectorLastKeyframe = positionalSetup(poleVector, temp_poleVector_CTRL_GRP, temp_poleVector_CTRL)\n\n    #CUTS THE TIMELINE UP TO WHERE THE LAST KEYFRAME WAS, FROM THE PREVIOUS CONTROLS\n    lastKeyframe = lastKeyframeComparison(ikControlLastKeyframe, poleVectorLastKeyframe)\n    lastKeyframeCut(lastKeyframe, temp_parent_FK_CTRL, temp_middle_FK_CTRL, temp_child_FK_CTRL)\n\n    #REVERSE CONSTRAINT FROM THE TEMP CONTROLS TO THE ORIGINALS \n    constraint(temp_parent_FK_CTRL, parent_JNT, \"orient\", True)\n    constraint(temp_middle_FK_CTRL, middle_JNT, \"orient\", True)\n    constraint(temp_child_FK_CTRL, ikControl, \"parent\", True)\n    \n    constraint(parent_JNT, temp_parent_FK_CTRL, \"point\", True)\n    constraint(temp_poleVector_CTRL, poleVector, \"point\", True)\n    constraint(temp_parent_FK_CTRL, temp_poleVector_CTRL, \"parent\", True)\n\n    \n    #CLEAN-UP\n    cmds.setAttr(ikHandle[0] + \".ikBlend\", 0)\n    objectsToHide = [poleVector, ikControl]\n    if refHideOriginalControls:\n        cmds.hide(objectsToHide)\n    cmds.setAttr(temp_poleVector_CTRL + \".visibility\", 0)\n    cmds.lockNode(temp_FK_Group)\n    \n    filterCurve_staticChannels(temp_parent_FK_CTRL)\n    filterCurve_staticChannels(temp_middle_FK_CTRL)\n    filterCurve_staticChannels(temp_child_FK_CTRL)\n    \n    \n    #LINK THE UI SLIDER TO THE LOCAL SCALE OF THE CONTROLS, SO THE USER CAN ADJUST THEM MANUALLY BASED ON THE RIG \n    refControlSize = cmds.floatSliderGrp(\"ControlSize_FloatSlider\", q=True, v=True)\n    cmds.connectControl(\"ControlSize_FloatSlider\", temp_parent_FK_CTRL + \"Shape.localScaleX\", temp_parent_FK_CTRL + \"Shape.localScaleY\", temp_parent_FK_CTRL + \"Shape.localScaleZ\",\n    temp_middle_FK_CTRL + \"Shape.localScaleX\", temp_middle_FK_CTRL + \"Shape.localScaleY\", temp_middle_FK_CTRL + \"Shape.localScaleZ\",\n    temp_child_FK_CTRL + \"Shape.localScaleX\", temp_child_FK_CTRL + \"Shape.localScaleY\", temp_child_FK_CTRL + \"Shape.localScaleZ\")\n    adjustControlSize(refControlSize, temp_parent_FK_CTRL, temp_middle_FK_CTRL, temp_child_FK_CTRL)\n    \n    cmds.select(temp_parent_FK_CTRL)\n    \n    \ndef deleteSetup():\n#RESTORES THE PREVIOUS SET-UP \n   \n    refPreserveAnimation = cmds.checkBoxGrp(\"PreserveAnimation_CheckBox\", q=True, v1=True)\n    refHideOriginalControls = cmds.checkBoxGrp(\"HideOriginalControls_CheckBox\", q=True, v1=True)\n    \n    #QUERIES THE START AND END FRAME OF THE CURRENT TIMELINE\n    timelineStart = cmds.playbackOptions(min=True, q=True)\n    timelineEnd = cmds.playbackOptions(max=True, q=True)\n    \n    #BAKES THE PREVIOUS CONTROLS, CLEANS UP THE CURVES, DELETES CURRENT CONTROLS AND BRINGS BACK ORIGINALS\n    def cleanUp():\n        control = group_Contents[i][:-13]\n        cmds.select(control)\n        if refPreserveAnimation:\n            cmds.bakeResults(t = (timelineStart, timelineEnd))\n            lastKeyframeCut(lastKeyframe, control)\n        cmds.showHidden(control)\n                    \n        filterCurve_staticChannels(control)\n    \n    temp_Selection = cmds.ls(sl=True)\n    if len(temp_Selection) == 0:\n        assistMessage(\"<hl>To delete a temporary setup, you have to select one of its controls.<hl>\", 2500)\n        \n    if \"FK_CTRL\" in temp_Selection[0] or \"temp_IK_CTRL\" in temp_Selection[0] or \"temp_PV\" in temp_Selection[0]:\n        for i in range(6):\n            cmds.pickWalk(d=\"up\")\n        temp_Group = cmds.ls(sl=True)[0]\n        if \"temp_IK_Group\" in temp_Group or \"temp_FK_Group\" in temp_Group:\n            group_Contents = cmds.listRelatives(temp_Group)\n                \n            if \"temp_IK_Group\" in temp_Group:\n                ikControlLastKeyframe = cmds.findKeyframe(group_Contents[6][:-13], which=\"last\")\n                poleVectorLastKeyframe = cmds.findKeyframe(group_Contents[7][:-13], which=\"last\")\n                \n                lastKeyframe = lastKeyframeComparison(ikControlLastKeyframe, poleVectorLastKeyframe)\n                for i in range(3,6):\n                    cleanUp()\n                    \n            elif \"temp_FK_Group\" in temp_Group:\n                parentLastKeyframe = cmds.findKeyframe(group_Contents[4][:-13], which=\"last\")\n                middleLastKeyframe = cmds.findKeyframe(group_Contents[5][:-13], which=\"last\")\n                childLastKeyframe = cmds.findKeyframe(group_Contents[6][:-13], which=\"last\")\n\n                lastKeyframe = lastKeyframeComparison(parentLastKeyframe, middleLastKeyframe, childLastKeyframe)\n                for i in range(1,3):\n                    cleanUp()\n                cmds.setAttr(group_Contents[3][:-13] + \".ikBlend\", 1)\n                \n            cmds.connectControl(\"ControlSize_FloatSlider\", \"\")\n            cmds.lockNode(temp_Group, l=False)\n            cmds.delete(temp_Group)  \n    else:\n        assistMessage(\"<hl>Incorrect selection. To delete a temporary IK or FK setup, select one of its controls and then click the button.<hl>\", 4500)\n    \n\ndef generateCode():\n#YOU SELECT ONE OF THREE OPTIONS FOR WHAT CODE YOU WANT TO ISOLATE FROM THE SCRIPT: FK TO IK, IK TO FK, DELETE SETUP. \n    \n    cmds.scrollField(\"GenerateCodeOutputWindow\", e=True, cl=True)\n    \n#THIS FIRST BLOCK OF CODE GETS GENERATED FOR ALL\n    code = \"\"\"\nimport maya.cmds as cmds\nimport maya.OpenMaya as om\nfrom sys import exit\n\nrefRemoveStaticChannels = \"\"\" + str(cmds.checkBoxGrp(\"RemoveStaticChannels_CheckBox\", q=True, v1=True)) + \"\"\"\nrefApplyKeyReducer = \"\"\" + str(cmds.checkBoxGrp(\"ApplyKeyReducer_CheckBox\", q=True, v1=True)) + \"\"\"\nrefKeyReducerIntensity = \"\"\" + str(cmds.floatFieldGrp(\"Intensity_FloatField\", q=True, v1=True)) + \"\"\"\n\ndef filterCurve_staticChannels(control):\n    cmds.select(control)\n    if refRemoveStaticChannels:\n        cmds.delete(staticChannels=True, hi=\"none\", cp=False, s=False)    \n    cmds.select(control)\n    cmds.selectKey(cl=True)\n    cmds.selectKey()\n    cmds.filterCurve()\n    if refApplyKeyReducer:\n            cmds.filterCurve(f=\"keyReducer\", pm=1, pre=refKeyReducerIntensity)\n            \n\n#GATHERS THE LAST KEYFRAME OF EVERY ORIGINAL CONTROL AND COMPARES TO SEE WHICH ONE WAS THE FURTHEST IN THE TIMELINE\ndef lastKeyframeComparison(*keyframes):\n    lastKeyframe = max(*keyframes)\n    return lastKeyframe\n    \n#FOR EVERY NEW CONTROL CREATED, WE CUT ITS TIMELINE UP TO WHERE THE LAST KEYFRAME OF THE PREVIOUS CONTROL WAS \ndef lastKeyframeCut(lastKeyframe, *controls):\n    timelineEnd = cmds.playbackOptions(max=True, q=True)\n    for control in controls:\n        if timelineEnd > lastKeyframe:\n            cmds.cutKey(control, time=(lastKeyframe + 1, timelineEnd))\n            \n            \n#HIDES UNNECESSARY ATTRIBUTES ON THE CONTROLS    \ndef hideAttributes(type, *controls):\n    for item in controls:\n        for attr in [\".\" + type + \"X\", \".\" + type + \"Y\", \".\" + type + \"Z\"]:\n            cmds.setAttr(item + attr, k=False, cb=False)\n            \ndef assistMessage(message, time):\n    cmds.inViewMessage(amg=message, pos='midCenter', fade=True, fst=time, ck=True)\n    exit()\n\ndef locatorSize(control):\n    if cmds.currentUnit(q=True) == \"m\":\n        for attr in [\".scaleX\", \".scaleY\", \".scaleZ\"]:\n            cmds.setAttr(control + attr, 0.001)\n            \n#CHECK WHICH ATTRIBUTES ON THE CONTROL ARE LOCKED, SO AS TO KNOW WHICH ONES TO SKIP WHEN APPLYING CONSTRAINTS            \ndef checkLocked(control):\n        attributes = [\".rotateX\", \".rotateY\", \".rotateZ\"]\n        lockedAttributes = []\n        for attr in attributes:\n            if cmds.getAttr(control + attr, lock=True):\n                lockedAttributes.append(attr.lower()[-1:])\n        return lockedAttributes\n        \ndef constraint(parent, child, type, mo):\n#CONSTRAINT SYSTEM\n    lockedAttributes = checkLocked(child)\n    if type == \"parent\":\n        cmds.parentConstraint(parent, child, maintainOffset = mo, skipRotate = lockedAttributes)\n    if type == \"point\":\n        cmds.pointConstraint(parent, child, maintainOffset = mo, skip = lockedAttributes)\n    if type == \"orient\":\n        cmds.orientConstraint(parent, child, maintainOffset = mo, skip = lockedAttributes)   \n\n\"\"\" \n\n#GENERATES THE CODE FOR APPLYING THE IK SETUP\n    if cmds.radioButtonGrp(\"GenerateCodeOptions_RadioB\", q=True, select=True) == 1:\n            \n        code += \"\"\"\nrefPreserveAnimation = \"\"\" + str(cmds.checkBoxGrp(\"PreserveAnimation_CheckBox\", q=True, v1=True)) + \"\"\"\nrefHideOriginalControls = \"\"\" + str(cmds.checkBoxGrp(\"HideOriginalControls_CheckBox\", q=True, v1=True)) + \"\"\"\nrefControlSize = \"\"\" + str(cmds.floatSliderGrp(\"ControlSize_FloatSlider\", q=True, v=True))\n            \n        if len(cmds.ls(sl=True)) == 3:\n            fk_CTRLS = cmds.ls(sl=True)\n            code += \"\"\"\nparent_CTRL = \"\"\"  \"\\\"\" +  fk_CTRLS[0] + \"\\\"\" \"\"\"\nmiddle_CTRL = \"\"\" \"\\\"\" +  fk_CTRLS[1] + \"\\\"\" \"\"\"\nchild_CTRL = \"\"\" \"\\\"\" +  fk_CTRLS[2] + \"\\\"\" \"\"\"\nif cmds.objExists(child_CTRL + \"_temp_IK_CTRL\"):\n    assistMessage(\"<hl>This setup already exists.<hl>\", 5000)\ncmds.select(cl=True)\n\"\"\"\n                \n        elif len(cmds.ls(sl=True)) == 0:\n            code += \"\"\"\nfk_CTRLS = cmds.ls(sl=True)\nif len(fk_CTRLS) != 3:\n    assistMessage(\"<hl>Incorrect number of controls selected. To apply an IK setup, you need to select 3 FK controls, in order of parent to child.<hl>\", 5000)\nparent_CTRL = fk_CTRLS[0]\nmiddle_CTRL = fk_CTRLS[1]\nchild_CTRL = fk_CTRLS[2]\ncmds.select(cl=True)\n\"\"\"\n        else:\n            assistMessage(\"<hl>Incorrect number of controls selected. For a specific IK setup, select 3 FK controls. For a generic setup, have no selections.<hl>\", 5000)\n                \n        code +=\"\"\"\n#QUERIES THE START AND END FRAME OF THE CURRENT TIMELINE\ntimelineStart = cmds.playbackOptions(min=True, q=True)\ntimelineEnd = cmds.playbackOptions(max=True, q=True)\n\n\n#CREATES TEMPORARY CONTROLS\nparent_temp_JNT = cmds.joint(n=parent_CTRL + \"_temp_JNT\")\nmiddle_temp_JNT = cmds.joint(n=middle_CTRL + \"_temp_JNT\")\nchild_temp_JNT = cmds.joint(n=child_CTRL + \"_temp_JNT\")\n\ntemp_IK_CTRL = cmds.spaceLocator(n=child_CTRL + \"_temp_IK_CTRL\")[0]\nlocatorSize(temp_IK_CTRL)\ntemp_PV = cmds.spaceLocator(n=middle_CTRL + \"_temp_PV\")[0]\nlocatorSize(temp_PV)\nhideAttributes(\"rotate\", temp_PV)\nhideAttributes(\"scale\", temp_IK_CTRL, temp_PV)\n\noriginal_RO = cmds.getAttr(child_CTRL + \".rotateOrder\")\n\n\ntemp_IK_Contents = [parent_CTRL, middle_CTRL, child_CTRL, temp_IK_CTRL, temp_PV]\ntemp_IK_Group = cmds.group(parent_temp_JNT, temp_IK_CTRL, temp_PV, n=parent_CTRL + \"_temp_IK_Group\")\n\n\n#CREATES EMPTY GROUPS AS PROXIES FOR REFERENCING THE ACTUAL CONTROLS LATER ON\nfor obj in temp_IK_Contents:\n    cmds.group(n=obj + \"_temp_IK_Name\", em=True, p=temp_IK_Group)\n   \n\ndef get_PoleVectorPosition(pos_Parent, pos_Middle, pos_Child):\n    vector_parentJoint = om.MVector(pos_Parent[0], pos_Parent[1], pos_Parent[2])\n    vector_middleJoint = om.MVector(pos_Middle[0], pos_Middle[1], pos_Middle[2])\n    vector_childJoint = om.MVector(pos_Child[0], pos_Child[1], pos_Child[2])\n\n    line = (vector_childJoint - vector_parentJoint) \n    point = (vector_middleJoint - vector_parentJoint)\n    \n    scale_value = (line * point) / (line * line)\n    proj_vec = line * scale_value + vector_parentJoint\n    \n    parent_to_middle_len = (vector_middleJoint - vector_parentJoint).length()\n    middle_to_child_len = (vector_childJoint - vector_middleJoint).length()\n    total_length = parent_to_middle_len + middle_to_child_len\n    \n    position_poleVector = (vector_middleJoint - proj_vec).normal() * total_length + vector_middleJoint\n    \n    return position_poleVector\n\n\n#SNAPS THE TEMP CONTROLS TO THE POSITION OF THE ORIGINAL CONTROLS, BAKES THE ANIMATION DATA, THEN DELETES CONSTRAINTS\ndef positionalSetup(parent, child):\n    cmds.setAttr(child + \".rotateOrder\", original_RO)\n    cmds.matchTransform(child, parent, position=True, rotation=True)\n    if \"temp_PV\" in child:\n        position_parentJoint = cmds.xform(parent_temp_JNT, q=True, ws=True, t=True)\n        position_middleJoint = cmds.xform(middle_temp_JNT, q=True, ws=True, t=True)\n        position_childJoint = cmds.xform(child_temp_JNT, q=True, ws=True, t=True)\n        position = get_PoleVectorPosition(position_parentJoint, position_middleJoint, position_childJoint)\n        cmds.move(position.x, position.y, position.z, child)\n    if \"JNT\" in child:\n        cmds.makeIdentity(child, apply=True, t=True, r=True, s=True)\n    lastKeyframe = cmds.findKeyframe(parent, which=\"last\")\n    constraint(parent, child, \"parent\", True)\n    cmds.select(child)\n    if refPreserveAnimation:\n        cmds.bakeResults(t=(timelineStart, timelineEnd))                \n    cmds.delete(cmds.listRelatives(type=\"constraint\"))\n    return lastKeyframe\n\nparentLastKeyframe = positionalSetup(parent_CTRL, parent_temp_JNT)\nmiddleLastKeyframe = positionalSetup(middle_CTRL, middle_temp_JNT)\nchildLastKeyframe = positionalSetup(child_CTRL, child_temp_JNT)\n\npositionalSetup(child_temp_JNT, temp_IK_CTRL)\npositionalSetup(middle_temp_JNT, temp_PV)\n\n#CUTS THE TIMELINE UP TO WHERE THE LAST KEYFRAME WAS, FROM THE PREVIOUS CONTROLS\nlastKeyframe = lastKeyframeComparison(parentLastKeyframe, middleLastKeyframe, childLastKeyframe)\nlastKeyframeCut(lastKeyframe, temp_IK_CTRL, temp_PV)\n\n\n#REVERSE CONSTRAINT FROM THE TEMP CONTROLS TO THE ORIGINALS \nconstraint(parent_temp_JNT, parent_CTRL, \"orient\", True)\nconstraint(middle_temp_JNT, middle_CTRL, \"orient\", True)\nconstraint(child_temp_JNT, child_CTRL, \"orient\", True)\n\nconstraint(parent_CTRL, parent_temp_JNT, \"point\", True)\nconstraint(temp_IK_CTRL, child_temp_JNT, \"orient\", True)\n\n\n#SETS PREFERRED ANGLE ON THE TEMP JOINT CHAIN, AND APPLIES AN IK HANDLE ON IT\ncmds.joint(parent_temp_JNT, e=True, spa=True, ch=True)\ntemp_IK_Handle = cmds.ikHandle(n=temp_IK_CTRL + \"_ikHandle1\", sj=parent_temp_JNT, ee=child_temp_JNT)[0]\ncmds.poleVectorConstraint(temp_PV, temp_IK_Handle)\ncmds.parent(temp_IK_Handle, temp_IK_CTRL, s=True)\n\n\n#CLEAN-UP\nobjectsToHide = [parent_CTRL, middle_CTRL, child_CTRL]\nif refHideOriginalControls:\n    cmds.hide(objectsToHide)\ncmds.setAttr(parent_temp_JNT + \".visibility\", 0)\ncmds.setAttr(temp_IK_Handle + \".visibility\", 0)\n\nfilterCurve_staticChannels(temp_IK_CTRL)\nfilterCurve_staticChannels(temp_PV)\n\nik_Setup_Controls = [temp_IK_CTRL, temp_PV]\n\nfor ctrl in ik_Setup_Controls:\n    for attr in [\"Shape.localScaleX\", \"Shape.localScaleY\", \"Shape.localScaleZ\"]:\n        cmds.setAttr(ctrl + attr, refControlSize)\n\ncmds.select(temp_IK_CTRL)\"\"\"\n    \n\n#GENERATES THE CODE FOR APPLYING THE FK SETUP\n    elif cmds.radioButtonGrp(\"GenerateCodeOptions_RadioB\", q=True, select=True) == 2:\n        \n        code +=\"\"\"    \nrefPreserveAnimation = \"\"\" + str(cmds.checkBoxGrp(\"PreserveAnimation_CheckBox\", q=True, v1=True)) + \"\"\"\nrefHideOriginalControls = \"\"\" + str(cmds.checkBoxGrp(\"HideOriginalControls_CheckBox\", q=True, v1=True)) + \"\"\"\nrefControlSize = \"\"\" + str(cmds.floatSliderGrp(\"ControlSize_FloatSlider\", q=True, v=True))\n\n        if len(cmds.ls(sl=True)) == 2:\n            ik_CTRLS = cmds.ls(sl=True)\n            code +=\"\"\"\npoleVector = \"\"\" \"\\\"\" +  ik_CTRLS[0] + \"\\\"\" \"\"\"\nikControl = \"\"\" \"\\\"\" +  ik_CTRLS[1] + \"\\\"\" \"\"\"\nif cmds.objExists(ikControl + \"_temp_child_FK_CTRL\"):\n    assistMessage(\"<hl>This setup already exists.<hl>\", 5000)\n\"\"\"\n            \n        elif len(cmds.ls(sl=True)) == 0:\n            code +=\"\"\"\nik_CTRLS = cmds.ls(sl=True)\nif len(ik_CTRLS) != 2:\n    assistMessage(\"<hl>Incorrect number of controls selected. To apply an FK setup, you need to select the Pole Vector first and then the IK Control, in order.<hl>\", 5000)\npoleVector = ik_CTRLS[0]\nikControl = ik_CTRLS[1]\n\"\"\"\n        else:\n            assistMessage(\"<hl>Incorrect number of controls selected. For a specific FK setup, select the Pole Vector and IK Control in order. For a generic setup, have no selections.<hl>\", 5000)\n                \n        code +=\"\"\"\n#QUERIES THE START AND END FRAME OF THE CURRENT TIMELINE\ntimelineStart = cmds.playbackOptions(min=True, q=True)\ntimelineEnd = cmds.playbackOptions(max=True, q=True)\n\n\ncmds.currentTime(timelineStart, e=True)\n\n#FROM THE POLE VECTOR, WE DERIVE THE SELECTION OF THE PARENT AND MIDDLE JOINT THAT THE IK HANDLE INFLUENCES, AND STORE THEM IN VARIABLES\ncmds.select(poleVector, hi=True)\npoleVectorHierarchy = cmds.ls(sl=True)\n\nfor obj in poleVectorHierarchy:\n    poleVectorConstraint = cmds.listConnections(obj, type = \"poleVectorConstraint\")\n    ikHandle = cmds.listConnections(poleVectorConstraint, type = \"ikHandle\")\n    if ikHandle != None:\n        break     \n    else:\n        assistMessage(\"<hl>Couldn't obtain IK handle from the rig. Selection order must be Pole Vector first, then IK control. Otherwise script may not work with this rig.<hl>\", 4000)       \n\njointList = cmds.ikHandle(ikHandle, q=True, jl=True)\nparent_JNT = jointList[0]\nmiddle_JNT = jointList[1]\n\n\n#CREATE 3 TEMP LOCATORS, ADD A GROUP ON TOP OF THEM AND PARENT THEM TO EACH OTHER\ntemp_FK_Group = cmds.group(em=True, n=parent_JNT + \"_temp_FK_Group\")\n    \ntemp_parent_FK_CTRL = cmds.spaceLocator(n=parent_JNT + \"_temp_parent_FK_CTRL\")[0]\nlocatorSize(temp_parent_FK_CTRL)\ntemp_parent_FK_CTRL_GRP = cmds.group(temp_parent_FK_CTRL, n=temp_parent_FK_CTRL + \"_GRP\")\ncmds.parent(temp_parent_FK_CTRL_GRP, temp_FK_Group)\n\ntemp_middle_FK_CTRL = cmds.spaceLocator(n=middle_JNT + \"_temp_middle_FK_CTRL\")[0]\nlocatorSize(temp_middle_FK_CTRL)\ntemp_middle_FK_CTRL_GRP = cmds.group(temp_middle_FK_CTRL, n=temp_middle_FK_CTRL + \"_GRP\")\ncmds.parent(temp_middle_FK_CTRL_GRP, temp_parent_FK_CTRL)\n\ntemp_child_FK_CTRL = cmds.spaceLocator(n=ikControl + \"_temp_child_FK_CTRL\")[0]\nlocatorSize(temp_child_FK_CTRL)\ntemp_child_FK_CTRL_GRP = cmds.group(temp_child_FK_CTRL, n=temp_child_FK_CTRL + \"_GRP\")\ncmds.parent(temp_child_FK_CTRL_GRP, temp_middle_FK_CTRL)\n\ntemp_poleVector_CTRL = cmds.spaceLocator(n=poleVector + \"_temp_poleVector_CTRL\")[0]\ntemp_poleVector_CTRL_GRP = cmds.group(temp_poleVector_CTRL, n=temp_poleVector_CTRL + \"_GRP\")\ncmds.parent(temp_poleVector_CTRL_GRP, temp_parent_FK_CTRL)\n\ntemp_FK_Contents = [ikControl, poleVector, ikHandle[0], temp_parent_FK_CTRL, temp_middle_FK_CTRL, temp_child_FK_CTRL, temp_poleVector_CTRL]\n\n\n\n#CREATES EMPTY GROUPS AS PROXIES FOR REFERENCING THE ACTUAL CONTROLS LATER ON\nfor obj in temp_FK_Contents:\n    cmds.group(n=obj + \"_temp_FK_Name\", em=True, p=temp_FK_Group)\n\nhideAttributes(\"translate\", temp_parent_FK_CTRL, temp_middle_FK_CTRL, temp_child_FK_CTRL)\nhideAttributes(\"scale\", temp_parent_FK_CTRL, temp_middle_FK_CTRL, temp_child_FK_CTRL)\n\noriginal_RO = cmds.getAttr(ikControl + \".rotateOrder\")\n\n\n\n#SNAPS THE TEMP CONTROLS TO THE POSITION OF THE ORIGINAL CO NTROLS, BAKES THE ANIMATION DATA, THEN DELETES CONSTRAINTS\ndef positionalSetup(parent, group, child):\n    cmds.setAttr(child + \".rotateOrder\", original_RO)\n    cmds.matchTransform(group, parent, position=True, rotation=True)     \n    constraint(parent, child, \"parent\", True) \n    cmds.select(child)\n    lastKeyframe = cmds.findKeyframe(parent, which=\"last\")\n    if refPreserveAnimation:\n        cmds.bakeResults(t=(timelineStart, timelineEnd))\n    cmds.delete(cmds.listRelatives(type=\"constraint\"))\n    return lastKeyframe\n\npositionalSetup(parent_JNT, temp_parent_FK_CTRL_GRP, temp_parent_FK_CTRL)\npositionalSetup(middle_JNT, temp_middle_FK_CTRL_GRP, temp_middle_FK_CTRL)\nikControlLastKeyframe = positionalSetup(ikControl, temp_child_FK_CTRL_GRP, temp_child_FK_CTRL)\npoleVectorLastKeyframe = positionalSetup(poleVector, temp_poleVector_CTRL_GRP, temp_poleVector_CTRL)\n\n#CUTS THE TIMELINE UP TO WHERE THE LAST KEYFRAME WAS, FROM THE PREVIOUS CONTROLS\nlastKeyframe = lastKeyframeComparison(ikControlLastKeyframe, poleVectorLastKeyframe)\nlastKeyframeCut(lastKeyframe, temp_parent_FK_CTRL, temp_middle_FK_CTRL, temp_child_FK_CTRL)\n\n#REVERSE CONSTRAINT FROM THE TEMP CONTROLS TO THE ORIGINALS \nconstraint(temp_parent_FK_CTRL, parent_JNT, \"orient\", True)\nconstraint(temp_middle_FK_CTRL, middle_JNT, \"orient\", True)\nconstraint(temp_child_FK_CTRL, ikControl, \"parent\", True)\n\nconstraint(parent_JNT, temp_parent_FK_CTRL, \"point\", True)\nconstraint(temp_poleVector_CTRL, poleVector, \"point\", True)\nconstraint(temp_parent_FK_CTRL, temp_poleVector_CTRL, \"parent\", True)\n\n\n#CLEAN-UP\ncmds.setAttr(ikHandle[0] + \".ikBlend\", 0)\nobjectsToHide = [poleVector, ikControl]\nif refHideOriginalControls:\n    cmds.hide(objectsToHide)\ncmds.setAttr(temp_poleVector_CTRL + \".visibility\", 0)\n\nfilterCurve_staticChannels(temp_parent_FK_CTRL)\nfilterCurve_staticChannels(temp_middle_FK_CTRL)\nfilterCurve_staticChannels(temp_child_FK_CTRL)\n\nik_Setup_Controls = [temp_parent_FK_CTRL, temp_middle_FK_CTRL, temp_child_FK_CTRL]\n\nfor ctrl in ik_Setup_Controls:\n    for attr in [\"Shape.localScaleX\", \"Shape.localScaleY\", \"Shape.localScaleZ\"]:\n        cmds.setAttr(ctrl + attr, refControlSize)\n\ncmds.select(temp_parent_FK_CTRL)\n\"\"\"\n\n#GENERATES THE CODE FOR DELETING THE SETUP\n    elif cmds.radioButtonGrp(\"GenerateCodeOptions_RadioB\", q=True, select=True) == 3:\n        \n        code += \"\"\"\nrefPreserveAnimation = \"\"\" + str(cmds.checkBoxGrp(\"PreserveAnimation_CheckBox\", q=True, v1=True)) + \"\"\"\nrefHideOriginalControls = \"\"\" + str(cmds.checkBoxGrp(\"HideOriginalControls_CheckBox\", q=True, v1=True)) + \"\"\"\n\n#QUERIES THE START AND END FRAME OF THE CURRENT TIMELINE\ntimelineStart = cmds.playbackOptions(min=True, q=True)\ntimelineEnd = cmds.playbackOptions(max=True, q=True)\n\n#BAKES THE PREVIOUS CONTROLS, CLEANS UP THE CURVES, DELETES CURRENT CONTROLS AND BRINGS BACK ORIGINALS\ndef cleanUp():\n    control = group_Contents[i][:-13]\n    cmds.select(control)\n    if refPreserveAnimation:\n        cmds.bakeResults(t = (timelineStart, timelineEnd))\n        lastKeyframeCut(lastKeyframe, control)\n    cmds.showHidden(control)\n                \n    filterCurve_staticChannels(control)\"\"\"\n    \n        temp_Selection = cmds.ls(sl=True)\n        if len(temp_Selection) > 0:\n            if \"FK_CTRL\" in temp_Selection[0] or \"temp_IK_CTRL\" in temp_Selection[0] or \"temp_PV\" in temp_Selection[0]:\n                for i in range(6):\n                    cmds.pickWalk(d=\"up\")\n            else:\n                assistMessage(\"<hl>Incorrect selection. To generate the code for deleting an IK or FK setup, select one of its controls and then click the button.<hl>\", 4500)\n            code+=\"\"\"  \ntemp_Group = \"\"\" \"\\\"\" + cmds.ls(sl=True)[0] + \"\\\"\" \"\"\"\nif cmds.objExists(temp_Group) == False:\n    assistMessage(\"<hl>There's no setup to be deleted.<hl>\", 5000)\"\"\"\n        \n        elif len(temp_Selection) == 0:\n            code+=\"\"\"\ntemp_Selection = cmds.ls(sl=True)\nif len(temp_Selection) == 0:\n        assistMessage(\"<hl>To delete a temporary setup, you have to select one of its controls.<hl>\", 4500)\nif \"FK_CTRL\" in temp_Selection[0] or \"temp_IK_CTRL\" in temp_Selection[0] or \"temp_PV\" in temp_Selection[0]:\n    for i in range(6):\n        cmds.pickWalk(d=\"up\")\nelse:\n    assistMessage(\"<hl>Incorrect selection. To delete a temporary IK or FK setup, select one of its controls and then execute.<hl>\", 4500)\n\ntemp_Group = cmds.ls(sl=True)[0] \"\"\"    \n\n        code +=\"\"\"\ngroup_Contents = cmds.listRelatives(temp_Group)\n        \nif \"temp_IK_Group\" in temp_Group:\n    ikControlLastKeyframe = cmds.findKeyframe(group_Contents[6][:-13], which=\"last\")\n    poleVectorLastKeyframe = cmds.findKeyframe(group_Contents[7][:-13], which=\"last\")\n    \n    lastKeyframe = lastKeyframeComparison(ikControlLastKeyframe, poleVectorLastKeyframe)\n    for i in range(3,6):\n        cleanUp()\n        \n\nelif \"temp_FK_Group\" in temp_Group:\n    parentLastKeyframe = cmds.findKeyframe(group_Contents[4][:-13], which=\"last\")\n    middleLastKeyframe = cmds.findKeyframe(group_Contents[5][:-13], which=\"last\")\n    childLastKeyframe = cmds.findKeyframe(group_Contents[6][:-13], which=\"last\")\n\n    lastKeyframe = lastKeyframeComparison(parentLastKeyframe, middleLastKeyframe, childLastKeyframe)\n    for i in range(1,3):\n        cleanUp()\n    cmds.setAttr(group_Contents[3][:-13] + \".ikBlend\", 1)\n\ncmds.lockNode(temp_Group, l=False)\ncmds.delete(temp_Group)     \n\n\n\"\"\"\n            \n    cmds.scrollField(\"GenerateCodeOutputWindow\", e=True, tx=code)\n\n#UI LOGIC\ndef userInterface():\n    if cmds.window(\"IK_FK_Switcher\", ex=True):\n        cmds.deleteUI(\"IK_FK_Switcher\")\n        \n\n    cmds.window(\"IK_FK_Switcher\", title=\"IK/FK Switcher, by Petar3D\", wh=[360, 242], s=False)\n    cmds.formLayout(\"formLayout\", numberOfDivisions=100, w=360, h=242)\n\n\n    cmds.button(\"fkToIK_Button\", l=\"FK to IK\", recomputeSize = True, bgc=[0.6220035095750363, 0.8836957351033798, 1.0], h = 43, w = 100,  parent =\"formLayout\", command=\"fk_To_IK()\", \n    ann=\"Applies a temporary IK setup on top of your existing FK chain.\\nHow to use:  Select 3 FK controls, starting from the parent to the child, then click this button.\")\n    formLayout(\"fkToIK_Button\", 11, 16)\n    cmds.button(\"ikToFK_Button\", l=\"IK to FK \", recomputeSize = True, bgc=[1.0, 1.0, 0.6220035095750363], h = 43, w = 100,  parent =\"formLayout\", command=\"ik_To_FK()\",\n    ann=\"Applies a temporary FK setup on top of your existing IK chain.\\nHow to use:  Select the pole vector and then the IK control, then click this button.\")\n    formLayout(\"ikToFK_Button\", 11, 131)\n    cmds.button(\"DeleteSetup_Button\", l=\"Delete Setup\", recomputeSize = True, bgc=[1.0, 0.6220035095750363, 0.6220035095750363], h = 43, w = 99,  parent =\"formLayout\", command=\"deleteSetup()\",\n    ann=\"Deletes the temporary IK/FK setups and brings back the original.\\nHow to use:  Select a control from the current setup, then click this button.\")\n    formLayout(\"DeleteSetup_Button\", 11, 246)\n    cmds.button(\"ExtraOptions_Button\", l=\"Extra Options\", recomputeSize = True, bgc=[0.6220035095750363, 1.0, 0.6656137941557946], h = 34, w = 90,  parent =\"formLayout\", command = \"extraOptions()\")\n    formLayout(\"ExtraOptions_Button\", 200, 262)\n    cmds.textFieldGrp(\"Settings_Button\", l=\"Settings\", bgc=[0.4429541466392004, 0.4429541466392004, 0.4429541466392004], cw=(1,91),h = 23, w = 145,  parent =\"formLayout\", ed=False)\n    formLayout(\"Settings_Button\", 75, 16)\n\n    cmds.checkBoxGrp(\"PreserveAnimation_CheckBox\", l=\"Preserve Animation: \", ncb=1, l1=\"\", cw = (1, 104), w = 125, vr=False, v1=True,  parent =\"formLayout\",\n    ann=\"When you apply a temp setup or delete the current one, it bakes and preserves the animation changes.\")\n    formLayout(\"PreserveAnimation_CheckBox\", 199, 14)\n    cmds.checkBoxGrp(\"ApplyKeyReducer_CheckBox\", l=\"Apply Key Reducer: \", ncb=1, l1=\"\", cw = (1, 100), w = 151, vr=False,  parent =\"formLayout\",\n    ann=\"When the animation bakes across, this feature reduces the amount of keyframes on your curves.\")\n    formLayout(\"ApplyKeyReducer_CheckBox\", 128, 14)\n    cmds.checkBoxGrp(\"RemoveStaticChannels_CheckBox\", l=\"Remove Static Channels: \", ncb=1, l1=\"\", cw = (1, 128), w = 166, vr=False,  parent =\"formLayout\",\n    ann=\"When ticked on, after the bake, static channels get removed.\\nStatic channels are curves like scaleX/Y/Z that get baked but have no changes to them across the timeline, so they're redundant and take up space.\")\n    formLayout(\"RemoveStaticChannels_CheckBox\", 151, 14)\n    cmds.checkBoxGrp(\"HideOriginalControls_CheckBox\", l=\"Hide Original Controls: \", ncb=1, l1=\"\", cw = (1, 122), w = 171, vr=False, v1=True,  parent =\"formLayout\",\n    ann=\"When applying your temporary setup, this hides the original controls, for more clarity\")\n    formLayout(\"HideOriginalControls_CheckBox\", 175, 14)\n\n    cmds.floatFieldGrp(\"Intensity_FloatField\", l=\"Intensity: \", numberOfFields=1, v1=1.0,  cw = (1, 52), w = 137, parent =\"formLayout\",\n    ann=\"The higher the amount, the less keyframes you'll have when applying the key reducer,\\nbut you lose out on how precisely the animation gets baked across.\")\n    formLayout(\"Intensity_FloatField\", 125, 139)\n\n    cmds.floatSliderGrp(\"ControlSize_FloatSlider\", l=\"Control Scale: \", field=True, minValue=1, maxValue=50, v=15, cw = (1, 74), w = 348, parent =\"formLayout\",\n    ann=\"Once you create a temporary setup, use this slider to adjust the size of the controls that get created, if they appear too big or too small.\")\n    formLayout(\"ControlSize_FloatSlider\", 103, 14)\n\n    cmds.separator(\"Proxy_HRSeparator\", hr=True,bgc=[0.6569924467841611, 0.6569924467841611, 0.6569924467841611], style=\"none\", h = 3, w = 394)\n    formLayout(\"Proxy_HRSeparator\", 63, -8)\n\n    cmds.showWindow(\"IK_FK_Switcher\")\n    \n\ndef extraOptions():\n    if cmds.window(\"Extra_Options\", ex=True):\n        cmds.deleteUI(\"Extra_Options\")\n    \n    cmds.window(\"Extra_Options\", title=\"Extra Options\", wh=[344, 242], s=False)\n    cmds.formLayout(\"formLayout\", numberOfDivisions=100, w=343, h=240)\n    \n    cmds.button(\"Generate_Code_Button\", l=\"Generate Code\", recomputeSize = True, bgc=[0.6220035095750363, 1.0, 0.7237659266041047], h = 44, w = 110,  parent =\"formLayout\", command=\"generateCode()\",\n    ann=\"It isolates the code from the UI, so you can put it on a shelf or add it to a marking menu, and you don't have to come back to the UI every time.\\nThere's 2 ways to use this.\\n\"\n    \"Specific setup:  If you select the controls in the scene as if you were applying the setup, when you hit generate it'll store the selection into the code, so you don't have to select them every time.\\n\"\n    \"General setup:  If you have nothing selected in the scene and hit generate, it'll produce a generic version of the code, and you'll have to select the controls every time before executing the code, but it's more flexible.\\n\"\n    \"Important note:  Whatever values you have for the settings in the main window, those values will be stored within the code you generate.\")\n    formLayout(\"Generate_Code_Button\", 17, 16)\n    \n    cmds.radioButtonGrp(\"GenerateCodeOptions_RadioB\", vr=True, numberOfRadioButtons = 3, en1=True, l1=\"FK to IK\", l2=\"IK to FK\", l3=\"Delete Setup\", parent=\"formLayout\")\n    cmds.radioButtonGrp(\"GenerateCodeOptions_RadioB\", e=True, select=1)\n    formLayout(\"GenerateCodeOptions_RadioB\", 11.5, 135)\n    \n    cmds.scrollField(\"GenerateCodeOutputWindow\", width=312, height=150)\n    formLayout(\"GenerateCodeOutputWindow\", 75, 16)\n    \n    cmds.showWindow(\"Extra_Options\")\n\nuserInterface()\n\n" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -image "C:/Users/Saamir/Documents/maya/2024/prefs/icons/ik_fk_switch.png" 
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "python" 
+            -longDivider 1
+            menuEditorMenuItem11;
+
+        menuItem
+            -label "VSCode Establish Command Port" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "commandPort -name \"localhost:7001\" -sourceType \"mel\";" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -image "C:/Users/Saamir/Documents/maya/2024/prefs/icons/vscode_logo.png" 
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem10;
+
+        menuItem
+            -label "tuxedoPato" 
+            -divider 0
+            -subMenu 1
+            -tearOff 0
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -allowOptionBoxes 1
+            -enableCommandRepeat 1
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem7;
+
+            menuItem
+                -label "Aim Space Switcher (TuxedoPato)" 
+                -divider 0
+                -subMenu 0
+                -tearOff 0
+                -command "#made by Martin Chang, 2021. Thanks to Richard Lico for the inspiration\nimport maya.cmds as cmds\n\nif cmds.window('aimWin', exists = True):\n    cmds.deleteUI('aimWin')\naimWindow = cmds.window(\"aimWin\", \n                        title = \"Aim Space Switcher\",\n                        resizeToFitChildren = True,\n                        sizeable=False,\n                        minimizeButton=False,\n                        maximizeButton=False,\n                        menuBar=False)\ncmds.window(aimWindow, edit=True, h=150, w=100)\n\ncmds.columnLayout(columnAttach=('both', 0), columnWidth=640)\n\n#cmds.text(label='Num. of Disks:')\n\ncmds.rowLayout(numberOfColumns=1, height=30, width = 100)\n\ncheck = cmds.checkBox(label='Include Translation?', width=175, value=True)\n\ncmds.setParent('..')\ncheckTip = cmds.checkBox(label='Include Tip?', width=175, value=True)\n\ncmds.setParent('..')\ncmds.rowLayout(numberOfColumns=2)\ncmds.text(label='Distance to place locator for single objects', width=250)\ndistanceValue = cmds.floatField(value=100)\n\ncmds.setParent('..')\ncmds.rowLayout(numberOfColumns=6, height=40, columnWidth6=[80, 80, 80, 80, 80, 80])\ncmds.button(label='+x', width=75, command = \"aim([1,0,0])\")\ncmds.button(label='-x', width=75, command = \"aim([-1,0,0])\")\ncmds.button(label='+y', width=75, command = \"aim([0,1,0])\")\ncmds.button(label='-y', width=75, command = \"aim([0,-1,0])\")\ncmds.button(label='+z', width=75, command = \"aim([0,0,1])\")\ncmds.button(label='-z', width=75, command = \"aim([0,0,-1])\")\n\n\ncmds.showWindow(aimWindow)\n\ndef aim(aimVector):\n    #cmds.spaceLocator(name=n)\n    #made by Martin Chang, 2020\n    from math import pow,sqrt\n\n    aVector=aimVector\n    useTranslate = cmds.checkBox(check, query=True, value=True)\n\n    if aVector == [1,0,0]:\n        uVector = [0,1,0]\n    elif aVector == [-1,0,0]:\n        uVector = [0,-1,0]\n    elif aVector == [0,1,0]:\n        uVector = [0,0,1]  \n    elif aVector == [0,-1,0]:\n        uVector = [0,0,-1]\n    elif aVector == [0,0,1]:\n        uVector = [1,0,0]\n    elif aVector == [0,0,-1]:\n        uVector = [-1,0,0]\n    \n    \n    objects = cmds.ls ( orderedSelection = True, long = False)\n    \n    if len(objects) > 1:\n        o1 = cmds.xform(objects[len(objects)-2], q=True, t=True, ws=True)\n        o2 = cmds.xform(objects[len(objects)-1], q=True, t=True, ws=True)\n\n    \n    \n        worldUp = cmds.upAxis(q=True, axis=True)\n        if worldUp == 'y':\n            wuv = [0,1,0]\n        elif worldUp == 'z':\n            wuv = [0,0,1]\n        \n        startTime = cmds.playbackOptions( q=True, minTime=True )\n        endTime = cmds.playbackOptions( q=True, maxTime=True )\n        constraintList = []\n        locMainList = []\n        locFollowList = []\n        locTwistList = []\n        \n        for o in objects:\n            locMain = cmds.spaceLocator(name=o+'_main_locator')\n            locMainList.append(locMain[0])\n            locFollow = cmds.spaceLocator(name=o+'_follow_locator')\n            locFollowList.append(locFollow[0])\n            cmds.parent(locFollow, locMain)\n            locTwist = cmds.spaceLocator(name=o+'_twist_locator')\n            cmds.parent(locTwist, locMain)\n            locTwistList.append(locTwist[0])\n            cmds.move(uVector[0]*100, uVector[1]*100, uVector[2]*100, locTwist)\n            \n            constraint = cmds.parentConstraint(o, locMain, mo=False)\n            constraintList.append(constraint)\n            if worldUp == 'y':\n                cmds.setAttr(locMain[0] + '.rotateOrder', 4)\n            elif worldUp == 'z':\n                cmds.setAttr(locMain[0] + '.rotateOrder', 3)\n        \n        \n        distance = sqrt(pow(o1[0]-o2[0],2)+pow(o1[1]-o2[1],2)+pow(o1[2]-o2[2],2))\n        locTip = cmds.spaceLocator(name='tip_locator')\n        grpTip = cmds.group(locTip)\n        \n        cmds.matchTransform(grpTip, objects[len(objects)-1], position=True, rotation=True)\n        \n        if aVector == [1,0,0]:\n            cmds.move(distance, locTip, moveX=True, localSpace=True)\n        elif aVector == [-1,0,0]:\n            cmds.move(distance*-1, locTip, moveX=True, localSpace=True)\n        elif aVector == [0,1,0]:\n            cmds.move(distance, locTip, moveY=True, localSpace=True)    \n        elif aVector == [0,-1,0]:\n            cmds.move(distance*-1, locTip, moveY=True, localSpace=True)\n        elif aVector == [0,0,1]:\n            cmds.move(distance, locTip, moveZ=True, localSpace=True)\n        elif aVector == [0,0,-1]:\n            cmds.move(distance*-1, locTip, moveZ=True, localSpace=True)\n    \n        cmds.parent(locTip, world=True)\n        cmds.delete(grpTip)\n        del grpTip\n        locMainList.append(locTip[0])\n\n        constraint = cmds.parentConstraint(locMain, locTip, mo = True)\n        constraintList.append(constraint)\n        cmds.bakeResults(locMainList, time=(startTime,endTime), simulation=False)\n        cmds.select(locMainList)\n        cmds.delete(locMainList, staticChannels=True)\n        cmds.cutKey(locTip, attribute = ['rx', 'ry', 'rz'], clear=True)\n        for attr in ['.rx', '.ry', '.rz', '.sx', '.sy', '.sz']:\n            cmds.setAttr(locTip[0] + attr, lock=True)\n        \n        for c in constraintList:\n            cmds.delete(c)\n        for i in range(0, len(locFollowList)):\n            cmds.aimConstraint(locMainList[len(locMainList)-i-1], locFollowList[len(locFollowList)-i-1], mo=True, aimVector=aVector, upVector=uVector, worldUpType='object', worldUpObject=locTwistList[len(locFollowList)-i-1])\n            cmds.orientConstraint(locFollowList[i], objects[i])\n            if useTranslate:\n                cmds.pointConstraint(locFollowList[i], objects[i])\n            cmds.hide(locFollowList[i])\n            cmds.hide(locTwistList[i])\n        if cmds.checkBox(checkTip, query=True, value=True) == False:\n            cmds.delete(locTip)\n        cmds.filterCurve()\n        #cmds.deleteUI(aimWindow)\n        \n#for single objects-----------------------------------------------------------------------------------------------\n    elif len(objects) == 1:\n\n    \n    \n        worldUp = cmds.upAxis(q=True, axis=True)\n        if worldUp == 'y':\n            wuv = [0,1,0]\n        elif worldUp == 'z':\n            wuv = [0,0,1]\n        \n        startTime = cmds.playbackOptions( q=True, minTime=True )\n        endTime = cmds.playbackOptions( q=True, maxTime=True )\n        constraintList = []\n        locMainList = []\n        locFollowList = []\n        locTwistList = []\n        \n        for o in objects:\n            locMain = cmds.spaceLocator(name=o+'_main_locator')\n            locMainList.append(locMain[0])\n            locFollow = cmds.spaceLocator(name=o+'_follow_locator')\n            locFollowList.append(locFollow[0])\n            cmds.parent(locFollow, locMain)\n            locTwist = cmds.spaceLocator(name=o+'_twist_locator')\n            cmds.parent(locTwist, locMain)\n            locTwistList.append(locTwist[0])\n            cmds.move(uVector[0]*100, uVector[1]*100, uVector[2]*100, locTwist)\n            \n            constraint = cmds.parentConstraint(o, locMain, mo=False)\n            constraintList.append(constraint)\n            if worldUp == 'y':\n                cmds.setAttr(locMain[0] + '.rotateOrder', 4)\n            elif worldUp == 'z':\n                cmds.setAttr(locMain[0] + '.rotateOrder', 3)\n        distance = cmds.floatField(distanceValue, query=True, value=True)\n        \n        locTip = cmds.spaceLocator(name='tip_locator')\n        grpTip = cmds.group(locTip)\n        \n        cmds.matchTransform(grpTip, objects[len(objects)-1], position=True, rotation=True)\n        \n        if aVector == [1,0,0]:\n            cmds.move(distance, locTip, moveX=True, localSpace=True)\n        elif aVector == [-1,0,0]:\n            cmds.move(distance*-1, locTip, moveX=True, localSpace=True)\n        elif aVector == [0,1,0]:\n            cmds.move(distance, locTip, moveY=True, localSpace=True)    \n        elif aVector == [0,-1,0]:\n            cmds.move(distance*-1, locTip, moveY=True, localSpace=True)\n        elif aVector == [0,0,1]:\n            cmds.move(distance, locTip, moveZ=True, localSpace=True)\n        elif aVector == [0,0,-1]:\n            cmds.move(distance*-1, locTip, moveZ=True, localSpace=True)\n    \n        cmds.parent(locTip, world=True)\n        cmds.delete(grpTip)\n        del grpTip\n        locMainList.append(locTip[0])\n\n        constraint = cmds.parentConstraint(locMain, locTip, mo = True)\n        constraintList.append(constraint)\n        cmds.bakeResults(locMainList, time=(startTime,endTime), simulation=False)\n        cmds.select(locMainList)\n        cmds.delete(locMainList, staticChannels=True)\n        cmds.cutKey(locTip, attribute = ['rx', 'ry', 'rz'], clear=True)\n        for attr in ['.rx', '.ry', '.rz', '.sx', '.sy', '.sz']:\n            cmds.setAttr(locTip[0] + attr, lock=True)\n    \n        for c in constraintList:\n            cmds.delete(c)\n        for i in range(0, len(locFollowList)):\n            cmds.aimConstraint(locMainList[len(locMainList)-i-1], locFollowList[len(locFollowList)-i-1], mo=True, aimVector=aVector, upVector=uVector, worldUpType='object', worldUpObject=locTwistList[len(locFollowList)-i-1])\n            cmds.orientConstraint(locFollowList[i], objects[i])\n            if useTranslate:\n                cmds.pointConstraint(locFollowList[i], objects[i])\n            cmds.hide(locFollowList[i])\n            cmds.hide(locTwistList[i])\n        cmds.filterCurve()\n        #cmds.deleteUI(aimWindow)\n    else:\n        cmds.confirmDialog(title='Error', message='Select one or more objects to convert to aim space')" 
+                -optionBox 0
+                -enable 1
+                -visible 1
+                -data 0
+                -allowOptionBoxes 1
+                -postMenuCommandOnce 0
+                -enableCommandRepeat 1
+                -image "pythonFamily.png" 
+                -echoCommand 0
+                -italicized 0
+                -boldFont 1
+                -sourceType "python" 
+                -longDivider 1
+                menuEditorMenuItem1;
+
+            menuItem
+                -label "Offset Keys (TuxedoPato)" 
+                -divider 0
+                -subMenu 0
+                -tearOff 0
+                -command "#made by Martin Chang, 2021\nimport maya.cmds as cmds\n\nbakeLayer = True\n\ndef toggleBakeControls(bake):\n    cmds.checkBox(bakeLayer, edit=True, enable=bake)\n    \n    return bake\n\nif cmds.window(\"keyWin\", exists = True):\n    cmds.deleteUI(\"keyWin\")\nphysWindow = cmds.window(\"keyWin\", \n                        title = \"Key Offset Tool\",\n                        resizeToFitChildren = True,\n                        sizeable=False,\n                        minimizeButton=False,\n                        maximizeButton=False,\n                        menuBar=False)\ncmds.window(physWindow, edit=True, h=100, w=100)\n\ncmds.columnLayout(columnAttach=('both', 0), columnWidth=190)\n\ncmds.text(label='Offset Keys:', height = 30)\n\ncmds.setParent('..')\ncmds.rowLayout(numberOfColumns=2)\ncmds.text(label='Keyframe Offset:', width=120)\nkeyOffsetField = cmds.floatField(value=0.5, precision=2)\n\ncmds.setParent('..')\ncmds.rowLayout(numberOfColumns=2, height=30)\ncmds.button(label='Offset', width=75, command = \"offsetKeys(1)\")\ncmds.button(label='RevertOffset', width=75, command = \"offsetKeys(0)\")\n\ncmds.setParent('..')\ncmds.text(label='Scale Keys to Time Range:', height = 30)\n\ncmds.setParent('..')\ncmds.rowLayout(numberOfColumns=2)\ncmds.text(label='Offset from Start:', width=120)\nstartOffsetField = cmds.floatField(value=10, precision=1)\n\ncmds.setParent('..')\ncmds.button(label='Scale To Start', width=75, command = \"scaleToStart()\")\n\ncmds.setParent('..')\ncmds.rowLayout(numberOfColumns=2)\ncmds.text(label='Offset from End:', width=120)\nendOffsetField = cmds.floatField(value=10, precision=1)\n\ncmds.setParent('..')\ncmds.button(label='Scale To End', width=75, command = \"scaleToEnd()\")\n\ncmds.showWindow(physWindow)\n\ndef offsetKeys(forward):\n    objects = cmds.ls ( orderedSelection = True, long = False)\n    keyOffset = cmds.floatField(keyOffsetField, query=True, value=True)\n    \n    \n    if objects:\n        if forward:\n            for i in range(0, len(objects)):\n                cmds.keyframe(objects[i], edit=True, relative=True, timeChange=keyOffset*(i+1))\n        else:\n            for i in range(0, len(objects)):\n                startTime = cmds.playbackOptions( q=True, minTime=True )\n                firstKey = cmds.findKeyframe(objects[i], which='first')\n                cmds.keyframe(objects[i], edit=True, relative=True, timeChange=-(firstKey-startTime))\n    else:\n        cmds.confirmDialog(title='Error', message='Select one or more objects to convert to offset keys')\n        \ndef scaleToStart():\n    objects = cmds.ls ( orderedSelection = True, long = False)\n    startOffset = cmds.floatField(startOffsetField, query=True, value=True)\n    \n    startTime = cmds.playbackOptions( q=True, minTime=True )\n\n    if objects:\n        for i in range(0, len(objects)):\n            firstKey = cmds.findKeyframe(objects[i], which='first')\n            cmds.selectKey(objects[i], time=(firstKey,firstKey+startOffset))\n            cmds.scaleKey(timePivot=firstKey+startOffset, timeScale=(firstKey-startTime)/startOffset + 1)\n            if firstKey+startOffset <= startTime:\n                cmds.warning('The desired keyframe to scale from is in front of the beginning of the time range, which will cause scaling issues')\n    else:\n        cmds.confirmDialog(title='Error', message='Select one or more objects to scale keys to start')\n        \ndef scaleToEnd():\n    objects = cmds.ls ( orderedSelection = True, long = False)\n    endOffset = cmds.floatField(endOffsetField, query=True, value=True) \n    endTime = cmds.playbackOptions( q=True, maxTime=True )\n\n    if objects:\n        for i in range(0, len(objects)):\n            lastKey = cmds.findKeyframe(objects[i], which='last')\n            cmds.selectKey(objects[i], time=(lastKey,lastKey-endOffset))\n            cmds.scaleKey(timePivot=lastKey-endOffset, timeScale=1-((lastKey-endTime)/endOffset))\n            if lastKey-endOffset >= endTime:\n                cmds.warning('The desired keyframe to scale from is behind the end of the time range, which will cause scaling issues')\n    else:\n        cmds.confirmDialog(title='Error', message='Select one or more objects to scale keys to start')" 
+                -optionBox 0
+                -enable 1
+                -visible 1
+                -data 0
+                -allowOptionBoxes 1
+                -postMenuCommandOnce 0
+                -enableCommandRepeat 1
+                -image "pythonFamily.png" 
+                -echoCommand 0
+                -italicized 0
+                -boldFont 1
+                -sourceType "python" 
+                -longDivider 1
+                menuEditorMenuItem2;
+
+            menuItem
+                -label "Smooth Key Timing (TuxedoPato)" 
+                -divider 0
+                -subMenu 0
+                -tearOff 0
+                -command "import maya.cmds as cmds\n'''\nsmooth out key times\nmade by Martin Chang, 2024\n'''\n\ndef smoothTime():\n    smoothStrength = cmds.floatField(smoothStrengthField, query=True, value=True)\n    \n    objects = cmds.ls(orderedSelection = True)\n    \n    if objects: #check if any objects are selected\n        \n        curveKeyMinMax = []\n        \n        for o in objects:\n            if cmds.keyframe(query=True, selected=True): #check if any keys are selected\n                attributes = cmds.keyframe(query=True, selected=True, name=True)\n                for a in attributes:\n                    curveKeyMinMax.append(cmds.keyframe(a, query=True, selected = True)[0]) \n                    curveKeyMinMax.append(cmds.keyframe(a, query=True, selected = True)[-1])\n                \n                \n                for i in range(len(attributes)):\n                    cmds.selectKey(clear=True)\n                    cmds.selectKey(attributes[i], time = (curveKeyMinMax[i * 2], curveKeyMinMax[(i * 2) + 1]))\n                    keys = cmds.keyframe(attributes[i], query=True, selected = True)\n                    \n                    \n                    cmds.selectKey(clear=True)\n                    \n                    for t in range(1, len(keys) - 1):\n                        cmds.keyframe(attributes[i], time = (keys[t],), relative = True, timeChange = -1 * smoothStrength * (keys[t] - (keys[0] + (((keys[-1] - keys[0]) / (len(keys) - 1)) * t))), option = \"over\")\n                    \n                for i in range(len(attributes)):\n                    cmds.selectKey(attributes[i], time = (curveKeyMinMax[i * 2], curveKeyMinMax[(i * 2) + 1]), add=True)\n                \nif cmds.window(\"smoothTimeWin\", exists = True):\n    cmds.deleteUI(\"smoothTimeWin\")\nsmoothTimeWin = cmds.window(\"smoothTimeWin\", \n                        title = \"Smooth Time\",\n                        resizeToFitChildren = True,\n                        sizeable=True,\n                        minimizeButton=False,\n                        maximizeButton=False,\n                        menuBar=False)\ncmds.window(smoothTimeWin, edit=True, h=90, w=180)\n\ncmds.columnLayout(columnAttach=('both', 0), columnWidth=100)\n\nsmoothStrengthField = cmds.floatField(value=.4, precision=2, width = 20, min = 0, max = 1)\n\ncmds.setParent('..')\ncmds.rowLayout(numberOfColumns=6, height=30)\ncmds.button(label='Apply Smoothing', width=100, command = \"smoothTime()\")\n\n\ncmds.showWindow(smoothTimeWin)" 
+                -optionBox 0
+                -enable 1
+                -visible 1
+                -data 0
+                -allowOptionBoxes 1
+                -postMenuCommandOnce 0
+                -enableCommandRepeat 1
+                -image "pythonFamily.png" 
+                -echoCommand 0
+                -italicized 0
+                -boldFont 1
+                -sourceType "python" 
+                -longDivider 1
+                menuEditorMenuItem3;
+
+            menuItem
+                -label "Delete Redundant Keys (TuxedoPato)" 
+                -divider 0
+                -subMenu 0
+                -tearOff 0
+                -command "#delete redundant keys\nimport maya.cmds as cmds\n\n#get selected objects\nobjects = cmds.ls ( orderedSelection = True, long = False)\n\n#make function for comparing values that are almost equal\ndef isclose(a, b, rel_tol=1e-09, abs_tol=0.000001):\n    return abs(a-b) <= max(rel_tol * max(abs(a), abs(b)), abs_tol)\ndef clearRedundantKeys(objectList):\n    #select an object\n    for o in objectList:\n        cmds.select(o, replace=True)\n        \n        #get every key on the object and put it in a list\n        wholeKeyframe = cmds.keyframe(query=True)\n        keyDelete = []\n        for i in wholeKeyframe:\n            if i not in keyDelete:\n                keyDelete.append(i)\n        \n        if len(keyDelete) > 1:\n            \n            #for every key that exists\n            for t in range(1, len(keyDelete)):\n                #get all the keyed attributes\n                oAttributes = cmds.listAttr(o, keyable=True)\n                attrListInit = []\n                attrListNext = []\n                \n                #get the values of each attribute on the current and next key\n                for a in oAttributes:\n                    attrListInit.append(cmds.getAttr(o + '.' + a, time = keyDelete[t]))\n                    attrListNext.append(cmds.getAttr(o + '.' + a, time = keyDelete[t - 1]))\n                \n                #make a boolean to trigger if the next key is the same as the previous key\n                isValid = True\n                \n                #compare the values of each attribute from one key to the next and trigger isValid to be false if any of them are not equal (which would mean the value changed)\n                for i in range(0,len(oAttributes)):\n                    if not isclose(attrListInit[i], attrListNext[i]):\n                        isValid = False\n                #if the keys are the same, then delete the next key\n                if isValid:\n                    cmds.cutKey(cl=True, time = (keyDelete[t],keyDelete[t]))\n                    \n            #cleanup\n            cmds.select(objects)\n            del attrListInit\n            del attrListNext\n            del isValid\n            del oAttributes\n            del wholeKeyframe\n            del keyDelete\n\nif objects:\n    objectHasConstraint = False\n    for o in objects:\n        if cmds.parentConstraint(o, query=True) or cmds.orientConstraint(o, query=True) or cmds.pointConstraint(o, query=True) or cmds.aimConstraint(o, query=True) or cmds.scaleConstraint(o, query=True):\n            objectHasConstraint = True    \n    if objectHasConstraint:\n        if (cmds.confirmDialog( title='Confirm', message='Warning: one or more objects has a constraint. This will result in unpredictable behaviour, potentially deleting existing keys outside of the current time range. Do you want to continue?', button=['Yes, I am brave','No, too scary'], defaultButton='Yes, I am brave', cancelButton='No, too scary', dismissString='' )) == 'Yes, I am brave':\n            clearRedundantKeys(objects)\n    else:\n        clearRedundantKeys(objects)" 
+                -optionBox 0
+                -enable 1
+                -visible 1
+                -data 0
+                -allowOptionBoxes 1
+                -postMenuCommandOnce 0
+                -enableCommandRepeat 1
+                -image "pythonFamily.png" 
+                -echoCommand 0
+                -italicized 0
+                -boldFont 1
+                -sourceType "python" 
+                -longDivider 1
+                menuEditorMenuItem4;
+
+        setParent -m ..;
+
+    setParent -m ..;
+
+    menuItem
+        -label "Search" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "SearchEngine;" 
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "NW" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "search.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem2;
+
+    menuItem
+        -label "AnimBot Search" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "python(\"from animBot._api.core import CORE as ANIMBOT_CORE; ANIMBOT_CORE.trigger.search_search()\");" 
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "NE" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "search.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem4;
+
+    menuItem
+        -label "toolbox" 
+        -divider 0
+        -subMenu 1
+        -tearOff 0
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "N" 
+        -allowOptionBoxes 1
+        -enableCommandRepeat 1
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem7;
+
+        menuItem
+            -label "Regenerate All UV Tile Preview Textures" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "generateAllUvTilePreviews;" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "N" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -image "refresh.png" 
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem1;
+
+        menuItem
+            -label "Reference Editor" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "ReferenceEditor;" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "W" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -image "reference.svg" 
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem2;
+
+    setParent -m ..;
+
+    menuItem
+        -label "Playback Speed" 
+        -divider 0
+        -subMenu 1
+        -tearOff 0
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "SE" 
+        -allowOptionBoxes 1
+        -enableCommandRepeat 1
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem13;
+
+        menuItem
+            -label "100%" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "playbackOptions -playbackSpeed 1;" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "N" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem1;
+
+        menuItem
+            -label "50%" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "playbackOptions -playbackSpeed 0.5;" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "E" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem2;
+
+        menuItem
+            -label "25%" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "playbackOptions -playbackSpeed 0.25;" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "W" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem3;
+
+        menuItem
+            -label "Play Every Frame" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "playbackOptions -playbackSpeed 0;" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "S" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem4;
+
+    setParent -m ..;
+
+    menuItem
+        -label "Windows" 
+        -divider 0
+        -subMenu 1
+        -tearOff 0
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "SW" 
+        -allowOptionBoxes 1
+        -enableCommandRepeat 1
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem12;
+
+        menuItem
+            -label "Preferences" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "PreferencesWindow;" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "N" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem1;
+
+        menuItem
+            -label "Script Editor" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "ScriptEditor;" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "SE" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem2;
+
+        menuItem
+            -label "Graph Editor" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "GraphEditor;" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "S" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem3;
+
+        menuItem
+            -label "Toggle Outliner" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "ToggleOutliner;" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "NE" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem4;
+
+        menuItem
+            -label "Toggle Shelf" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "ToggleShelf;" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "NW" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem5;
+
+        menuItem
+            -label "Attribute/Channel Box" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "if(`isAttributeEditorRaised`){if(!`isChannelBoxVisible`){setChannelBoxVisible(1);} else {raiseChannelBox;}}else{openAEWindow;}" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "E" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem6;
+
+    setParent -m ..;
+
+    menuItem
+        -label "Edit Marking Menus" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "MarkingMenuPreferencesWindow;" 
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem1;
+
+    menuItem
+        -label "Edit Hotkeys" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "HotkeyPreferencesWindow;" 
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem5;
+
+    menuItem
+        -label "Edit animBot Hotkeys" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "python(\"from animBot._api.core import CORE as ANIMBOT_CORE; ANIMBOT_CORE.trigger.animBotMenu_hotkeys()\");" 
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "C:/Users/Saamir/Documents/maya/scripts/animBot/_resources/img/icons_shelf/white/hotkeys_shelf.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem8;
+
+    menuItem
+        -label "separator" 
+        -divider 1
+        -dividerLabel "separator" 
+        -subMenu 0
+        -tearOff 0
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem6;
+
+setParent -m ..;
+

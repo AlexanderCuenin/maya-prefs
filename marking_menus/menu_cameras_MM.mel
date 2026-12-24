@@ -1,0 +1,324 @@
+
+    menuItem
+        -label "Toggle Persp/Main" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "togglePerspCamera;" 
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "NE" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "reverseOrder.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem1;
+
+    menuItem
+        -label "Front" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "dR_viewFront;" 
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "N" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "moveUVUp.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem2;
+
+    menuItem
+        -label "Left" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "dR_viewLeft;" 
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "W" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "moveUVLeft.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem3;
+
+    menuItem
+        -label "Right" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "dR_viewRight;" 
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "E" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "moveUVRight.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem4;
+
+    menuItem
+        -label "Bottom" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "dR_viewBottom;" 
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "SW" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "moveUVDownLeft.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem6;
+
+    menuItem
+        -label "Back" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "dR_viewBack;" 
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "S" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "moveUVDown.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem7;
+
+    menuItem
+        -label "Top" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "dR_viewTop;" 
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "NW" 
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "moveUVUpLeft.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem8;
+
+    menuItem
+        -label "2D Pan/Zoom" 
+        -divider 0
+        -subMenu 1
+        -tearOff 0
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -radialPosition "SE" 
+        -allowOptionBoxes 1
+        -enableCommandRepeat 1
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem10;
+
+        menuItem
+            -label "Toggle Ignore" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "ignore2DPanZoom;" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "N" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem1;
+
+        menuItem
+            -label "2D Bookmarks Editor" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "// Get the name of the active panel\nstring $panel = `getPanel -wf`;\n\n// Check if it's a modelPanel (viewport)\nif (`modelPanel -ex $panel`) {\n    // Get the camera associated with the active model panel\n    string $camera = `modelPanel -q -camera $panel`;\n\n    // Open the Camera Bookmark Editor for the active camera\n    cameraBookmarkEditor($camera);\n} else {\n    warning \"No active viewport found!\";\n}\n" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "W" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem2;
+
+        menuItem
+            -label "New 2D Bookmark" 
+            -divider 0
+            -subMenu 0
+            -tearOff 0
+            -command "// Get the name of the active panel\nstring $panel = `getPanel -wf`;\n\n// Check if it's a modelPanel (viewport)\nif (`modelPanel -ex $panel`) {\n    // Get the camera associated with the active model panel\n    string $camera = `modelPanel -q -camera $panel`;\n\n    // Create a new 2D camera bookmark for the active camera\n    cameraView -addBookmark -bookmarkType 1 -camera $camera;\n} else {\n    warning \"No active viewport found!\";\n}\n" 
+            -optionBox 0
+            -enable 1
+            -visible 1
+            -data 0
+            -radialPosition "E" 
+            -allowOptionBoxes 1
+            -postMenuCommandOnce 0
+            -enableCommandRepeat 1
+            -echoCommand 0
+            -italicized 0
+            -boldFont 1
+            -sourceType "mel" 
+            -longDivider 1
+            menuEditorMenuItem3;
+
+    setParent -m ..;
+
+    menuItem
+        -label "Select Active" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "// Get the name of the active panel\nstring $panel = `getPanel -wf`;\n\n// Check if it's a modelPanel (viewport)\nif (`modelPanel -ex $panel`) {\n    // Construct the necessary arguments for the modelPanelBarCameraCallback function\n    string $callbackArg = \"CameraBtn\";\n    string $modelEditorIconBar = $panel + \"|\" + $panel + \"|\" + \"modelEditorIconBar\";\n\n    // Execute the callback to open the camera selection menu\n    modelPanelBarCameraCallback($callbackArg, $panel, $modelEditorIconBar);\n} else {\n    warning \"No active viewport found!\";\n}\n" 
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "Camera.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem12;
+
+    menuItem
+        -label "Toggle Lock" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "// Get the name of the active panel\nstring $panel = `getPanel -wf`;\n\n// Check if it's a modelPanel (viewport)\nif (`modelPanel -ex $panel`) {\n    // Construct the necessary arguments for the modelPanelBarCameraCallback function\n    string $callbackArg = \"LockCameraBtn\";\n    string $modelEditorIconBar = $panel + \"|\" + $panel + \"|\" + \"modelEditorIconBar\";\n\n    // Execute the callback to toggle camera lock/unlock\n    modelPanelBarCameraCallback($callbackArg, $panel, $modelEditorIconBar);\n\n    // Restore focus to the last active panel\n    restoreLastPanelWithFocus();\n} else {\n    warning \"No active viewport found!\";\n}\n" 
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "CameraLock.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 1
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem11;
+
+    menuItem
+        -label "Attributes" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "// Get the name of the active panel\nstring $panel = `getPanel -wf`;\n\n// Check if it's a modelPanel (viewport)\nif (`modelPanel -ex $panel`) {\n    // Construct the necessary arguments for the modelPanelBarCameraCallback function\n    string $callbackArg = \"CameraAEBtn\";\n    string $modelEditorIconBar = $panel + \"|\" + $panel + \"|\" + \"modelEditorIconBar\";\n\n    // Execute the callback to open the Camera Attribute Editor\n    modelPanelBarCameraCallback($callbackArg, $panel, $modelEditorIconBar);\n\n    // Restore focus to the last active panel\n    restoreLastPanelWithFocus();\n} else {\n    warning \"No active viewport found!\";\n}\n" 
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "CameraAE.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 0
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem9;
+
+    menuItem
+        -label "Create Camera" 
+        -divider 0
+        -subMenu 0
+        -tearOff 0
+        -command "// Get the name of the active panel\nstring $panel = `getPanel -wf`;\n\n// Check if it's a modelPanel (viewport)\nif (`modelPanel -ex $panel`) {\n    // Create a new camera and store its name\n    string $camera[] = `camera -n \"persp\" -homeCommand \"viewSet -p %camera\"`;\n\n    // Set the camera as the new view\n    viewSet -p $camera[0];\n\n    // Look through the new camera in the active viewport\n    lookThroughModelPanel $camera[0] $panel;\n} else {\n    warning \"No active viewport found!\";\n}\n" 
+        -optionBox 0
+        -enable 1
+        -visible 1
+        -data 0
+        -allowOptionBoxes 1
+        -postMenuCommandOnce 0
+        -enableCommandRepeat 1
+        -image "Camera.png" 
+        -echoCommand 0
+        -italicized 0
+        -boldFont 0
+        -sourceType "mel" 
+        -longDivider 1
+        menuEditorMenuItem5;
+
+setParent -m ..;
+
