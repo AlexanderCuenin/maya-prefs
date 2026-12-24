@@ -231,7 +231,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "{\nundoInfo -ock;\nfor ($c in `keyframe -q -sl -n`) {\n    int $i[] = sort(`keyframe -q -sl -iv $c`);\n    int $a = max($i[0] - 1, 0);\n    float $vs[] = `keyframe -q -index $a -vc $c`;\n    float $v = $vs[0];\n    for ($k in $i) scaleKey -index $k -vs -1 -vp $v $c;\n}\nundoInfo -cck;\n}" 
+        -command "{\nundoInfo -ock;\nfor ($c in `keyframe -q -sl -n`) {\n    int $i[] = sort(`keyframe -q -sl -iv $c`);\n    int $a = $i[0] - 1;\n    if ($a < 0) $a = 0;\n    float $vs[] = `keyframe -q -index $a -vc $c`;\n    float $v = $vs[0];\n    for ($k in $i) scaleKey -index $k -vs -1 -vp $v $c;\n}\nundoInfo -cck;\n}" 
         -optionBox 0
         -enable 1
         -visible 1
@@ -273,7 +273,7 @@
         -divider 0
         -subMenu 0
         -tearOff 0
-        -command "{\nundoInfo -ock;\nfor ($c in `keyframe -q -sl -n`) {\n    int $i[] = sort(`keyframe -q -sl -iv $c`);\n    int $a = min($i[size($i) - 1] + 1, `keyframe -q -kc $c` - 1);\n    float $vs[] = `keyframe -q -index $a -vc $c`;\n    float $v = $vs[0];\n    for ($k in $i) scaleKey -index $k -vs -1 -vp $v $c;\n}\nundoInfo -cck;\n}" 
+        -command "{\nundoInfo -ock;\nfor ($c in `keyframe -q -sl -n`) {\n    int $i[] = sort(`keyframe -q -sl -iv $c`);\n    int $n = `keyframe -q -kc $c`;\n    int $a = $i[size($i) - 1] + 1;\n    if ($a > $n - 1) $a = $n - 1;\n    float $vs[] = `keyframe -q -index $a -vc $c`;\n    float $v = $vs[0];\n    for ($k in $i) scaleKey -index $k -vs -1 -vp $v $c;\n}\nundoInfo -cck;\n}" 
         -optionBox 0
         -enable 1
         -visible 1
