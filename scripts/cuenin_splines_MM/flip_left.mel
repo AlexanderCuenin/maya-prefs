@@ -2,10 +2,10 @@
 undoInfo -ock;
 for ($c in `keyframe -q -sl -n`) {
     int $i[] = sort(`keyframe -q -sl -iv $c`);
+    float $vs[] = `keyframe -q -vc $c`;
     int $a = $i[0] - 1;
     if ($a < 0) $a = 0;
-    float $vs[] = `keyframe -q -index $a -vc $c`;
-    float $v = $vs[0];
+    float $v = $vs[$a];
     for ($k in $i) scaleKey -index $k -vs -1 -vp $v $c;
 }
 undoInfo -cck;
